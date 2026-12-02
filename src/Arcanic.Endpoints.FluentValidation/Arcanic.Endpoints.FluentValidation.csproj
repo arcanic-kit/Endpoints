@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Arcanic.Endpoints.FluentValidation</PackageId>
+    <Description>Arcanic.FluentValidation support for Arcanic.Endpoints: every endpoint whose request has a registered validator validates it before running, and answers 400 with a validation problem when it is invalid.</Description>
+    <PackageTags>endpoints;repr;minimal-api;aspnetcore;validation;fluent-validation;dotnet</PackageTags>
+    <!-- The public API lives in the Arcanic.Endpoints namespace, so a single using covers the library and its add-ons. -->
+    <RootNamespace>Arcanic.Endpoints</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Arcanic.FluentValidation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Arcanic.Endpoints\Arcanic.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

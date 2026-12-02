@@ -1,0 +1,37 @@
+<Project>
+
+  <!-- Central package management: versions are declared here, projects reference packages without a Version. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!-- The libraries take ASP.NET Core from the shared framework (FrameworkReference), so they need no Microsoft package.
+       The test host tracks the release line of each target framework. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
+  </ItemGroup>
+
+  <!-- Arcanic kit: the add-on packages build on these -->
+  <ItemGroup>
+    <PackageVersion Include="Arcanic.FluentValidation" Version="11.0.0" />
+    <PackageVersion Include="Arcanic.Result" Version="11.0.0" />
+  </ItemGroup>
+
+  <!-- Sample -->
+  <ItemGroup>
+    <PackageVersion Include="Arcanic.Mediator.Command" Version="11.1.0" />
+    <PackageVersion Include="Arcanic.Mediator.Query" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
+  </ItemGroup>
+
+  <!-- Tests -->
+  <ItemGroup>
+    <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+</Project>

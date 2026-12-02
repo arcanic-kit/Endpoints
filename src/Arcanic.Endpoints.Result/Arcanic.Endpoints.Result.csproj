@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Arcanic.Endpoints.Result</PackageId>
+    <Description>Arcanic.Result support for Arcanic.Endpoints: endpoints return Result or Result&lt;T&gt;, and failures become problem responses with a configurable ErrorType to status code mapping.</Description>
+    <PackageTags>endpoints;repr;minimal-api;aspnetcore;result;result-pattern;problem-details;dotnet</PackageTags>
+    <!-- The public API lives in the Arcanic.Endpoints namespace, so a single using covers the library and its add-ons.
+         A namespace ending in ".Result" would also hide the Result type of Arcanic.Result. -->
+    <RootNamespace>Arcanic.Endpoints</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Arcanic.Result" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Arcanic.Endpoints\Arcanic.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:5180
+
+### Search products
+GET {{baseUrl}}/v1/products?take=10
+
+### Create a product
+POST {{baseUrl}}/v1/products
+Content-Type: application/json
+
+{ "name": "Webcam", "price": 79.90 }
+
+### Invalid request: 400 validation problem
+POST {{baseUrl}}/v1/products
+Content-Type: application/json
+
+{ "name": "", "price": 0 }
+
+### Duplicate name: 409 problem
+POST {{baseUrl}}/v1/products
+Content-Type: application/json
+
+{ "name": "Keyboard", "price": 10 }
+
+### Unknown product: 404 problem
+GET {{baseUrl}}/v1/products/00000000-0000-0000-0000-000000000001

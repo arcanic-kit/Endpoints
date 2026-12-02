@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Arcanic.Endpoints.Abstractions</PackageId>
+    <Description>Abstractions for Arcanic.Endpoints: IEndpoint, IEndpointGroup, the endpoint and group definitions, IEndpointContext and the response factory contract. Reference this package from code that declares endpoints or extends the library.</Description>
+    <PackageTags>endpoints;repr;minimal-api;aspnetcore;abstractions;dotnet</PackageTags>
+    <!-- Public types use the same namespaces as the main package, so consumers only need the familiar usings,
+         whichever package defines a type. -->
+    <RootNamespace>Arcanic.Endpoints</RootNamespace>
+  </PropertyGroup>
+
+</Project>

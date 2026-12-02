@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Arcanic.Endpoints\Arcanic.Endpoints.csproj" />
+    <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.Result\Arcanic.Endpoints.Result.csproj" />
+    <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.FluentValidation\Arcanic.Endpoints.FluentValidation.csproj" />
+    <ProjectReference Include="..\CleanArchitecture.Application\CleanArchitecture.Application.csproj" />
+    <ProjectReference Include="..\CleanArchitecture.Infrastructure\CleanArchitecture.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

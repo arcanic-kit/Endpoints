@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```bash
+# Restore dependencies
+dotnet restore Arcanic.Endpoints.slnx
+
+# Build
+dotnet build Arcanic.Endpoints.slnx --configuration Release --no-restore
+
+# Tests use xunit.v3 on Microsoft Testing Platform (opted in via global.json), so
+# dotnet test takes --solution/--project and MTP options, not VSTest ones (--filter, --collect).
+
+# Run all tests (core package and both add-ons, end to end on an in-memory test server)
+dotnet test --solution Arcanic.Endpoints.slnx --configuration Release --no-build
+
+# Run tests with coverage (coverlet.MTP, Cobertura output)
+dotnet test --solution Arcanic.Endpoints.slnx --configuration Release --no-build --results-directory ./coverage --coverlet --coverlet-output-format cobertura
+
+# Run a single test class (xunit filters: --filter-class, --filter-method, --filter-trait)
+dotnet test --project tests/Arcanic.Endpoints.Tests --filter-class "Arcanic.Endpoints.Tests.BindingTests"
+
+# Pack NuGet packages (only src/ projects are packable)
+dotnet pack Arcanic.Endpoints.slnx --configuration Release --no-build --output ./packages
+
+# Run the sample (OpenAPI UI at http://localhost:5180/scalar/v1)
+dotnet run --project samples/CleanArchitecture/CleanArchitecture.WebApi
+```
+
+## What this is
+
+The REPR (Request, Endpoint, Response) pattern on top of ASP.NET Core Minimal APIs, packaged like the other Arcanic kit libraries. Each endpoint is a class: a static `Configure(IEndpointDefinition)` declares the route and metadata at startup, without creating the endpoint, and an instance `HandleAsync` handles each request, with dependencies from the constructor.
+
+## Packages (`src/`)
+
+- **`Arcanic.Endpoints.Abstractions`**: interfaces only (`IEndpoint`, `IEndpoint<TRequest, TResponse>`, `IEndpoint<TResponse>`, `IEndpointGroup`, `IEndpointGroup<TParent>`, the two definition interfaces, `RequestSource`, `IEndpointContext`, `IArcanicEndpointsBuilder`, `ArcanicEndpointsConfiguration`), plus `Responses/` (`IEndpointResponseFactory`, `IEndpointResponseConverter`, `EndpointProblem`…) and `Conventions/` (`IEndpointConvention`, `EndpointDescriptor`). `RootNamespace` is `Arcanic.Endpoints`
+- **`Arcanic.Endpoints`**: registration (`AddArcanicEndpoints`, `AddEndpoints…`, `UseResponseFactory`, `AddConvention`, `AddResponseConverter`), `MapArcanicEndpoints`, `EndpointContext`, `DefaultEndpointResponseFactory`, and the engine in `Internal/`
+- **`Arcanic.Endpoints.Result`**: `AddResultMapping`, a response converter for `Result`/`Result<T>`, `ToHttpResult`. Depends on `Arcanic.Result`. Public types live in `Arcanic.Endpoints`, internals in `Arcanic.Endpoints.ResultMapping`: never a namespace ending in `.Result`, which would hide the `Result` type
+- **`Arcanic.Endpoints.FluentValidation`**: `AddValidation`, a convention that adds a validation filter to endpoints whose request has a registered `IValidator<T>`. Depends on `Arcanic.FluentValidation`
+
+All packages reference ASP.NET Core through `FrameworkReference Microsoft.AspNetCore.App` (in `src/Directory.Build.props`), so they have no other Microsoft package dependency.
+
+## Engine (`src/Arcanic.Endpoints/Internal/`)
+
+- **`EndpointCatalog`**: the registered endpoint types, a single instance stored in the service collection
+- **`EndpointMapper`**: for each endpoint, reads its shape (`EndpointShape`: request and response types from the implemented interface), runs its static `Configure` (`StaticConfiguration`, a generic method called through `MakeGenericMethod`), resolves its group (`EndpointGroupTree`, parents first, each group mapped once), picks the request source (`RequestSourceResolver`) and the response conversion (`ResponsePlan`), then maps one Minimal API handler. The handler is a lambda whose request parameter carries `[FromBody]`, `[AsParameters]` or `[FromForm]`, so the framework does the binding
+- **Order of metadata**: definition (name, OpenAPI, auth) → response descriptions → `ProducesProblem` → conventions → the endpoint's `Configure(builder => ...)` callbacks
+- `TRequest` is constrained to `notnull` in the handler: without it, the binder treats an unconstrained generic parameter as nullable and lets a missing body through as `null`
+- Per request: the handler sets the scoped `EndpointContext`, resolves the endpoint from `RequestServices`, calls `HandleAsync` with `HttpContext.RequestAborted`, and converts the response
+
+## Conventions
+
+- File-scoped namespaces matching folders; generic files named like `IEndpoint[TRequest, TResponse].cs`
+- XML docs on every public member (`GenerateDocumentationFile` + `TreatWarningsAsErrors`)
+- `ArgumentNullException.ThrowIfNull` for arguments; `ConfigureAwait(false)` on library awaits; exception messages name the fix
+- Registration is idempotent (`TryAdd`, `TryAddEnumerable`, the catalog ignores duplicates)
+- Tests: `Method_Condition_Expected` names with Arrange/Act/Assert comments, plain xUnit `Assert`, fixtures under `Data/`. HTTP behavior is tested end to end with `EndpointTestHost` (`tests/Shared`, linked into every test project), which runs a `WebApplication` on `TestServer`
+
+## Breaking changes and versioning
+
+The major version follows the .NET major version (11.x for .NET 10/11), not SemVer, so a minor release may contain breaking changes; list them in `.github/release-notes/v<version>.md` with migration guidance. `VersionPrefix` and package validation live in `src/Directory.Build.props`: after the first release, add `PackageValidationBaselineVersion` with the version just shipped.
+
+## Build configuration
+
+- **`Directory.Build.props`** (root): nullable, implicit usings, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `IsPackable=false` by default, `ContinuousIntegrationBuild` on GitHub Actions
+- **`src/Directory.Build.props`**: target frameworks `net10.0;net11.0`, the ASP.NET Core framework reference, `IsPackable=true`, NuGet metadata, version, package validation
+- **`tests/Directory.Build.props`**: target frameworks, `OutputType Exe` (xunit.v3), the test host, xunit and coverlet packages, and the shared helpers in `tests/Shared`
+- **`samples/Directory.Build.props`**: `net11.0` only
+- **`Directory.Packages.props`**: central package management. `Microsoft.AspNetCore.TestHost` tracks each target framework's release line
