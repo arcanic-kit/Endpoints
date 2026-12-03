@@ -3,6 +3,7 @@ namespace Arcanic.Endpoints.Diagnostics;
 /// <summary>
 /// Type names as they appear in span names and attributes.
 /// </summary>
+/// <remarks>A copy of Arcanic.Mediator's <c>TypeNames</c>: keep both in sync (see <see cref="EndpointTelemetry"/>).</remarks>
 internal static class TypeNames
 {
     /// <summary>

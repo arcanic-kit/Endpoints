@@ -20,6 +20,13 @@ dotnet test --solution Arcanic.Endpoints.slnx --configuration Release --no-build
 # Run tests with coverage (coverlet.MTP, Cobertura output)
 dotnet test --solution Arcanic.Endpoints.slnx --configuration Release --no-build --results-directory ./coverage --coverlet --coverlet-output-format cobertura
 
+# Merge that coverage into ./coverage/report and check the minimums CI enforces (line 90%, branch 80%)
+dotnet tool restore
+bash .github/scripts/coverage-report.sh ./coverage
+
+# Start the sample from the Release build and check its endpoints over HTTP, as CI does
+bash .github/scripts/smoke-test-sample.sh Release
+
 # Run a single test class (xunit filters: --filter-class, --filter-method, --filter-trait)
 dotnet test --project tests/Arcanic.Endpoints.Tests --filter-class "Arcanic.Endpoints.Tests.BindingTests"
 
@@ -53,6 +60,7 @@ All packages reference ASP.NET Core through `FrameworkReference Microsoft.AspNet
 - `EndpointMapper.InvokeAsync` checks `EndpointTelemetry.IsEnabled` and only then goes through a separate `InvokeTracedAsync`, so the untraced path allocates no closure. The `Handle {Endpoint}` span covers resolving the endpoint, `HandleAsync` and the response conversion
 - The validation filter wraps only `ValidateAsync` in a `Validate {Request}` span (`Validation/ValidationTelemetry`), so it ends before the endpoint runs and the two spans are siblings
 - Not errors: an `OperationCanceledException` once `RequestAborted` has fired (`EndpointTelemetry.IsRequestAborted`). With `RecordExceptionMessages` off, the exception event's `exception.stacktrace` is `DescribeWithoutMessages`: `ToString()` with inner exceptions, minus every message
+- Arcanic.Mediator has the same code in `MediatorTelemetry` and `TypeNames`: `RecordException`, `DescribeWithoutMessages`, the cancellation rule and the type names are copies, with no shared package. Fix both repositories together, so traces of both libraries read the same
 - The add-ons that use these internals set `ExactProjectReferenceVersions` (`src/Directory.Build.targets`), so their packages depend on exactly the same `Arcanic.Endpoints` version. A new add-on that needs core internals sets it too
 - Telemetry test classes carry `[Collection(TelemetryCollection.Name)]` (`tests/Shared`), a collection that runs on its own: the source is process-wide, so a listener would otherwise see, and switch on tracing for, tests running in parallel. They also call endpoints no other test uses (`Data/Traced.cs`). `TelemetryCollector` (`tests/Shared`) listens with `ActivityListener`/`MeterListener`; `tests/Arcanic.Endpoints.OpenTelemetry.Tests` runs `AddTelemetry()` against the real SDK
 

@@ -17,6 +17,12 @@ namespace Arcanic.Endpoints.Diagnostics;
 /// The add-ons that use these members depend on the exact version of <c>Arcanic.Endpoints</c> they were built with
 /// (<c>ExactProjectReferenceVersions</c>, <c>src/Directory.Build.targets</c>), so they can change in any release.
 /// </para>
+/// <para>
+/// Kept in sync with <c>MediatorTelemetry</c> in Arcanic.Mediator (github.com/arcanic-kit/Mediator): the two
+/// libraries share no package, so <see cref="RecordException"/>, <see cref="DescribeWithoutMessages"/>, the
+/// cancellation rule (<see cref="IsRequestAborted"/>, <c>IsCancellation</c> there) and <c>TypeNames</c> are copies.
+/// A fix to one belongs in the other, so that traces of both libraries read the same.
+/// </para>
 /// </remarks>
 internal static class EndpointTelemetry
 {

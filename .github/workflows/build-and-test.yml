@@ -1,7 +1,10 @@
 name: Build and Test
 
+# Pull requests check a change before it merges; pushes to main check what was merged and keep its coverage report.
 on:
   pull_request:
+    branches: [ main ]
+  push:
     branches: [ main ]
 
 env:
@@ -27,9 +30,15 @@ jobs:
           11.0.x
 
     # After a release, src/Directory.Build.props must name it as the package validation baseline
-    # and move VersionPrefix past it (see .github/scripts/check-version.sh).
+    # and move VersionPrefix past it (see .github/scripts/check-version.sh). Pull requests only: main itself
+    # stays at the released version until the pull request that moves past it.
     - name: Check version settings
+      if: github.event_name == 'pull_request'
       run: bash .github/scripts/check-version.sh
+
+    # Local tools from dotnet-tools.json: ReportGenerator, for the coverage report.
+    - name: Restore tools
+      run: dotnet tool restore
 
     - name: Restore dependencies
       run: dotnet restore Arcanic.Endpoints.slnx
@@ -46,6 +55,15 @@ jobs:
           --results-directory ./coverage \
           --coverlet \
           --coverlet-output-format cobertura
+
+    # Merges the coverage of every test project and target framework into the job summary,
+    # and fails below the minimums (see .github/scripts/coverage-report.sh).
+    - name: Coverage report
+      run: bash .github/scripts/coverage-report.sh ./coverage
+
+    # Starts the sample Web API from the Release build and calls its endpoints over HTTP.
+    - name: Smoke test the sample
+      run: bash .github/scripts/smoke-test-sample.sh Release
 
     - name: Pack (validation)
       run: |
