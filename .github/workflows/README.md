@@ -10,7 +10,8 @@ This directory contains GitHub Actions workflows for the Arcanic.Endpoints proje
 - Pull requests to the `main` branch
 
 **What it does:**
-- Builds the solution and runs the tests against .NET 10 and 11 (the core package and the add-ons, end to end on an in-memory test server)
+- Checks the version settings against the latest release tag (`.github/scripts/check-version.sh`): once a version is released, `src/Directory.Build.props` must set `PackageValidationBaselineVersion` to it and move `VersionPrefix` past it. Nothing is checked before the first release
+- Builds the solution and runs the tests against .NET 10 and 11 (the core package and the add-ons, end to end on an in-memory test server). The build enforces the code style of `.editorconfig` and, in the libraries, the trimming and AOT analyzers
 - Runs all tests with code coverage collection
 - Validates package creation
 - Uses the `Arcanic.Endpoints.slnx` solution file

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Arcanic.Endpoints.Internal;
 using Microsoft.AspNetCore.Routing;
 
@@ -16,6 +17,12 @@ public static class ArcanicEndpointsRouteBuilderExtensions
     /// <returns>The route builder.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the library isn't registered, or when an endpoint or a group
     /// is not configured correctly.</exception>
+    /// <remarks>
+    /// Mapping relies on reflection and on generic methods instantiated at runtime, so it doesn't support trimming or
+    /// Native AOT: applications that publish that way get a build warning here.
+    /// </remarks>
+    [RequiresUnreferencedCode(TrimmingMessages.Mapping)]
+    [RequiresDynamicCode(TrimmingMessages.DynamicCode)]
     public static IEndpointRouteBuilder MapArcanicEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);

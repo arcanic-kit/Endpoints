@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Arcanic.Endpoints.Result.Tests.Data;
 using Arcanic.Endpoints.TestSupport;
 using Arcanic.Result;

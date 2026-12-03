@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 
@@ -6,6 +7,8 @@ namespace Arcanic.Endpoints.Internal;
 /// <summary>
 /// Maps endpoint groups on demand, parents first, each one once.
 /// </summary>
+[RequiresUnreferencedCode(TrimmingMessages.Mapping)]
+[RequiresDynamicCode(TrimmingMessages.DynamicCode)]
 internal sealed class EndpointGroupTree(IEndpointRouteBuilder root)
 {
     private readonly Dictionary<Type, RouteGroupBuilder> _groups = [];

@@ -8,6 +8,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <!-- The Web SDK warns when `dotnet pack` reaches a non-packable web project; samples are never packed. -->
     <WarnOnPackingNonPackableProject>false</WarnOnPackingNonPackableProject>
+    <!-- XML documentation is generated for the unused-usings check (Directory.Build.props), not for readers. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
 </Project>

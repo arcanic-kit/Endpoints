@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -7,6 +8,7 @@ namespace Arcanic.Endpoints.Internal;
 /// <summary>
 /// Infers where a request is read from when its endpoint doesn't choose. See <see cref="RequestSource"/>.
 /// </summary>
+[RequiresUnreferencedCode(TrimmingMessages.Mapping)]
 internal static class RequestSourceResolver
 {
     private static readonly HashSet<string> MethodsWithoutBody = new(StringComparer.OrdinalIgnoreCase)

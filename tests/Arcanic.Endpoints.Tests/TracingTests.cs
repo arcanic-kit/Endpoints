@@ -1,9 +1,7 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using Arcanic.Endpoints.Tests.Data.Traced;
 using Arcanic.Endpoints.TestSupport;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Arcanic.Endpoints.Tests;
 

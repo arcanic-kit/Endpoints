@@ -28,12 +28,11 @@
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <!-- Version used by local and PR builds; the release workflow overrides it with the tag version.
        After each release: set VersionPrefix to the next version and add a PackageValidationBaselineVersion
-       (the version just shipped). -->
+       (the version just shipped). CI checks both against the latest release tag (.github/scripts/check-version.sh). -->
   <PropertyGroup>
     <VersionPrefix>11.0.0</VersionPrefix>
   </PropertyGroup>
@@ -42,6 +41,14 @@
        on breaking API changes against the last published version). -->
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
+  </PropertyGroup>
+
+  <!-- The libraries don't support trimming or Native AOT (mapping uses reflection and runtime generics), but say so:
+       their entry points carry RequiresUnreferencedCode / RequiresDynamicCode, so publishing apps get a build warning.
+       The analyzers (not IsAotCompatible, which would claim support) make an unannotated reflection call fail the build. -->
+  <PropertyGroup>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
   </PropertyGroup>
 
   <!-- Every package builds on ASP.NET Core Minimal APIs, which ship in the shared framework. -->

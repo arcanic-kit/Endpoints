@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Arcanic.Endpoints.Internal;
@@ -5,6 +6,7 @@ namespace Arcanic.Endpoints.Internal;
 /// <summary>
 /// Finds the endpoint classes of an assembly.
 /// </summary>
+[RequiresUnreferencedCode(TrimmingMessages.Scanning)]
 internal static class EndpointAssemblyScanner
 {
     public static IEnumerable<Type> Scan(Assembly assembly, bool includeInternalTypes)

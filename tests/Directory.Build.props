@@ -7,6 +7,8 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <!-- xunit.v3 test projects are self-hosting executables (Microsoft Testing Platform, see global.json) -->
     <OutputType>Exe</OutputType>
+    <!-- XML documentation is generated for the unused-usings check (Directory.Build.props), not for readers. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <!-- Endpoints are exercised end to end through an in-memory ASP.NET Core server. -->
@@ -20,8 +22,11 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 
+  <!-- System.Net.Http.Json: the SDK imports it implicitly from net11.0 on, so an explicit using would be unnecessary
+       there (IDE0005) but required on net10.0. -->
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="System.Net.Http.Json" />
   </ItemGroup>
 
   <!-- Shared test host helpers -->

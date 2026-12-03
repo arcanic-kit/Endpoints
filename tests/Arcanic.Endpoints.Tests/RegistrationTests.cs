@@ -1,5 +1,6 @@
 using Arcanic.Endpoints.Responses;
 using Arcanic.Endpoints.Tests.Data;
+using Arcanic.Endpoints.Tests.Data.Extensibility;
 using Arcanic.Endpoints.Tests.Data.Invalid;
 using Arcanic.Endpoints.Tests.Data.Scanning;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +42,38 @@ public sealed class RegistrationTests
 
         // Assert
         Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(InternalPingEndpoint));
+    }
+
+    [Fact]
+    public void AddEndpointsFromAssemblyContaining_Marker_ScansTheMarkersAssembly()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddArcanicEndpoints().AddEndpointsFromAssemblyContaining<RegistrationTests>(InScanningNamespace);
+
+        // Assert
+        Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(PublicPingEndpoint));
+        Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(InternalPingEndpoint));
+    }
+
+    [Fact]
+    public void AddConventionAndAddResponseConverter_CalledTwice_RegisterEachOnce()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddArcanicEndpoints()
+            .AddConvention<MarkerConvention>()
+            .AddConvention<MarkerConvention>()
+            .AddResponseConverter<MoneyResponseConverter>()
+            .AddResponseConverter<MoneyResponseConverter>();
+
+        // Assert
+        Assert.Single(services, static descriptor => descriptor.ImplementationType == typeof(MarkerConvention));
+        Assert.Single(services, static descriptor => descriptor.ImplementationType == typeof(MoneyResponseConverter));
     }
 
     [Fact]

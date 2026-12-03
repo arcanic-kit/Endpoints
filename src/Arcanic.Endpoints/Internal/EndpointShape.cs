@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Arcanic.Endpoints.Internal;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Arcanic.Endpoints.Internal;
 /// </summary>
 internal sealed record EndpointShape(Type EndpointType, Type? RequestType, Type ResponseType)
 {
-    public static EndpointShape Of(Type endpointType)
+    public static EndpointShape Of([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type endpointType)
     {
         var endpointInterfaces = endpointType
             .GetInterfaces()

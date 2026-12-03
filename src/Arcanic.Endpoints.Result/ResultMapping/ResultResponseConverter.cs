@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Arcanic.Endpoints.Responses;
 using Arcanic.Result;
@@ -20,6 +21,9 @@ internal sealed class ResultResponseConverter(IEndpointResponseFactory factory, 
         return responseType == typeof(Arcanic.Result.Result) || GetValueType(responseType) is not null;
     }
 
+    // Converters run only from MapArcanicEndpoints, which already requires dynamic code and unreferenced code.
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Runs only from MapArcanicEndpoints, annotated with RequiresDynamicCode.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "Runs only from MapArcanicEndpoints, annotated with RequiresUnreferencedCode.")]
     public Func<TResponse, HttpContext, IResult> CreateConverter<TResponse>()
     {
         if (typeof(TResponse) == typeof(Arcanic.Result.Result))

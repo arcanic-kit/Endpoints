@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using Arcanic.Endpoints.FluentValidation.Tests.Data.Traced;
 using Arcanic.Endpoints.TestSupport;
 using Arcanic.FluentValidation;

@@ -67,18 +67,21 @@ All packages reference ASP.NET Core through `FrameworkReference Microsoft.AspNet
 ## Conventions
 
 - File-scoped namespaces matching folders; generic files named like `IEndpoint[TRequest, TResponse].cs`
+- `.editorconfig` holds the code style and the build enforces it: file-scoped namespaces, braces, explicit accessibility, `_camelCase` private fields, the default formatting (IDE0055) and no unused usings (IDE0005). `dotnet format` fixes most of it
 - XML docs on every public member (`GenerateDocumentationFile` + `TreatWarningsAsErrors`)
+- Trimming and Native AOT are not supported, but declared: `MapArcanicEndpoints` and the assembly-scanning `AddEndpoints…` carry `[RequiresUnreferencedCode]`/`[RequiresDynamicCode]`, the internal mapping classes (`EndpointMapper`, `ResponsePlan`…) carry them at class level, and the generic registration methods annotate what they need with `[DynamicallyAccessedMembers]`. The trim and AOT analyzers run on `src/` (`src/Directory.Build.props`), so new reflection must be annotated; code reached only from mapping, like conventions and response converters, uses `[UnconditionalSuppressMessage]` with that justification
 - `ArgumentNullException.ThrowIfNull` for arguments; `ConfigureAwait(false)` on library awaits; exception messages name the fix
 - Registration is idempotent (`TryAdd`, `TryAddEnumerable`, the catalog ignores duplicates)
 - Tests: `Method_Condition_Expected` names with Arrange/Act/Assert comments, plain xUnit `Assert`, fixtures under `Data/`. HTTP behavior is tested end to end with `EndpointTestHost` (`tests/Shared`, linked into every test project), which runs a `WebApplication` on `TestServer`
 
 ## Breaking changes and versioning
 
-The major version follows the .NET major version (11.x for .NET 10/11), not SemVer, so a minor release may contain breaking changes; list them in `.github/release-notes/v<version>.md` with migration guidance. `VersionPrefix` and package validation live in `src/Directory.Build.props`: after the first release, add `PackageValidationBaselineVersion` with the version just shipped.
+The major version follows the .NET major version (11.x for .NET 10/11), not SemVer, so a minor release may contain breaking changes; list them in `.github/release-notes/v<version>.md` with migration guidance. `VersionPrefix` and package validation live in `src/Directory.Build.props`: after each release, set `PackageValidationBaselineVersion` to the version just shipped and move `VersionPrefix` past it. CI enforces both against the latest `vX.Y.Z` tag (`.github/scripts/check-version.sh`; pass a version to test it locally, as in `check-version.sh 11.0.0`).
 
 ## Build configuration
 
-- **`Directory.Build.props`** (root): nullable, implicit usings, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `IsPackable=false` by default, `ContinuousIntegrationBuild` on GitHub Actions
+- **`Directory.Build.props`** (root): nullable, implicit usings, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `GenerateDocumentationFile` everywhere (IDE0005 needs it; tests and samples silence CS1591), `IsPackable=false` by default, `ContinuousIntegrationBuild` on GitHub Actions
+- **`tests/Directory.Build.props`** imports `System.Net.Http.Json` globally: the SDK only does so from `net11.0` on, so a per-file using fails IDE0005 there and is required on `net10.0`
 - **`src/Directory.Build.props`**: target frameworks `net10.0;net11.0`, the ASP.NET Core framework reference, `IsPackable=true`, NuGet metadata, version, package validation
 - **`src/Directory.Build.targets`**: with `ExactProjectReferenceVersions=true`, a package depends on the exact version of its project references (`[11.0.0]`)
 - **`tests/Directory.Build.props`**: target frameworks, `OutputType Exe` (xunit.v3), the test host, xunit and coverlet packages, and the shared helpers in `tests/Shared`

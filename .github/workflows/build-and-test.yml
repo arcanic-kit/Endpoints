@@ -26,6 +26,11 @@ jobs:
           10.0.x
           11.0.x
 
+    # After a release, src/Directory.Build.props must name it as the package validation baseline
+    # and move VersionPrefix past it (see .github/scripts/check-version.sh).
+    - name: Check version settings
+      run: bash .github/scripts/check-version.sh
+
     - name: Restore dependencies
       run: dotnet restore Arcanic.Endpoints.slnx
 

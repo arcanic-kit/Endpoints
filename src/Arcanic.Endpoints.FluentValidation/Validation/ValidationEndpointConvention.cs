@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Arcanic.Endpoints.Conventions;
 using Arcanic.Endpoints.Responses;
 using Arcanic.FluentValidation;
@@ -17,6 +18,8 @@ internal sealed class ValidationEndpointConvention(
     IEndpointResponseFactory factory,
     IOptions<ArcanicEndpointsValidationOptions> options) : IEndpointConvention
 {
+    // Conventions run only from MapArcanicEndpoints, which already requires dynamic code and unreferenced code.
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Runs only from MapArcanicEndpoints, annotated with RequiresDynamicCode.")]
     public void Apply(EndpointDescriptor endpoint, RouteHandlerBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(endpoint);

@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using Arcanic.Endpoints.Internal;
 using Arcanic.Endpoints.Tests.Data;
+using Arcanic.Endpoints.Tests.Data.Definitions;
 using Arcanic.Endpoints.TestSupport;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -123,6 +123,45 @@ public sealed class BindingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Post_BindFromParameters_ReadsTheQueryStringInsteadOfTheBody()
+    {
+        // Arrange
+        await using var host = await EndpointTestHost.StartAsync(static services => services.AddArcanicEndpoints().AddEndpoint<SearchEndpoint>());
+
+        // Act
+        var response = await host.Client.PostAsync("/search?term=lamp&page=2", content: null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(new SearchResponse("lamp", 2), await response.Content.ReadFromJsonAsync<SearchResponse>(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void BindFrom_UndefinedSource_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        var definition = new EndpointDefinition(typeof(SearchEndpoint));
+
+        // Act & Assert
+        Assert.Throws<ArgumentOutOfRangeException>(() => definition.BindFrom((RequestSource)42));
+    }
+
+    [Fact]
+    public async Task Patch_PlainRecord_BindsTheBody()
+    {
+        // Arrange
+        await using var host = await EndpointTestHost.StartAsync(static services => services.AddArcanicEndpoints().AddEndpoint<RenameEndpoint>());
+
+        // Act
+        var response = await host.Client.PatchAsJsonAsync("/rename", new RenameRequest("desk"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("desk", await response.Content.ReadFromJsonAsync<string>(TestContext.Current.CancellationToken));
+        Assert.Equal(["PATCH"], host.EndpointAt("/rename").Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods);
     }
 
     [Theory]

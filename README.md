@@ -40,6 +40,8 @@ dotnet add package Arcanic.Endpoints.OpenTelemetry      # tracing and metrics
 
 > 🎯 Targets **.NET 10** and **.NET 11**. The core package depends only on the ASP.NET Core shared framework.
 >
+> ⚠️ Not compatible with trimming or Native AOT yet: endpoints are mapped through reflection. Apps that publish trimmed or with AOT get a build warning on `MapArcanicEndpoints`.
+>
 > 🔢 The major version follows .NET: **11.x** supports .NET 10 and 11.
 
 ## 🚀 Quick start

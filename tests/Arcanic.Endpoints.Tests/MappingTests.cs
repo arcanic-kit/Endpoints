@@ -1,6 +1,6 @@
 using System.Net;
-using System.Net.Http.Json;
 using Arcanic.Endpoints.Tests.Data;
+using Arcanic.Endpoints.Tests.Data.Definitions;
 using Arcanic.Endpoints.Tests.Data.Invalid;
 using Arcanic.Endpoints.TestSupport;
 using Microsoft.AspNetCore.Authorization;
@@ -65,6 +65,49 @@ public sealed class MappingTests
         // Assert
         Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), static data => data.Policy == "admin");
         Assert.NotNull(endpoint.Metadata.GetMetadata<IAllowAnonymous>());
+    }
+
+    [Fact]
+    public async Task MapArcanicEndpoints_RequireAuthorizationCalledTwice_RequiresEveryPolicy()
+    {
+        // Arrange
+        await using var host = await EndpointTestHost.StartAsync(static services =>
+            services.AddArcanicEndpoints().AddEndpoint<SecuredEndpoint>());
+
+        // Act
+        var policies = host.EndpointAt("/secured").Metadata.GetOrderedMetadata<IAuthorizeData>().Select(static data => data.Policy);
+
+        // Assert
+        Assert.Equal(["reader", "writer"], policies);
+    }
+
+    [Fact]
+    public async Task MapArcanicEndpoints_RequireAuthorizationWithoutPolicy_RequiresTheDefaultPolicy()
+    {
+        // Arrange
+        await using var host = await EndpointTestHost.StartAsync(static services =>
+            services.AddArcanicEndpoints().AddEndpoint<AuthenticatedEndpoint>());
+
+        // Act
+        var authorize = Assert.Single(host.EndpointAt("/authenticated").Metadata.GetOrderedMetadata<IAuthorizeData>());
+
+        // Assert
+        Assert.Null(authorize.Policy);
+    }
+
+    [Fact]
+    public async Task MapArcanicEndpoints_GroupAllowAnonymousAndConfigure_AppliesToItsEndpoints()
+    {
+        // Arrange
+        await using var host = await EndpointTestHost.StartAsync(static services =>
+            services.AddArcanicEndpoints().AddEndpoint<PublicStatusEndpoint>());
+
+        // Act
+        var endpoint = host.EndpointAt("/public/status");
+
+        // Assert
+        Assert.NotNull(endpoint.Metadata.GetMetadata<IAllowAnonymous>());
+        Assert.NotNull(endpoint.Metadata.GetMetadata<GroupMarker>());
     }
 
     [Fact]

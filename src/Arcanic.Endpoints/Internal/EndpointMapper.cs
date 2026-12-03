@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Arcanic.Endpoints.Conventions;
 using Arcanic.Endpoints.Diagnostics;
 using Arcanic.Endpoints.Responses;
@@ -18,6 +19,8 @@ namespace Arcanic.Endpoints.Internal;
 /// <c>[AsParameters]</c> or <c>[FromForm]</c> parameter) and the <see cref="HttpContext"/>. The handler resolves the
 /// endpoint from the request's services, calls it, and converts its response with the endpoint's <see cref="ResponsePlan"/>.
 /// </remarks>
+[RequiresUnreferencedCode(TrimmingMessages.Mapping)]
+[RequiresDynamicCode(TrimmingMessages.DynamicCode)]
 internal static class EndpointMapper
 {
     private static readonly MethodInfo MapWithRequestMethod =

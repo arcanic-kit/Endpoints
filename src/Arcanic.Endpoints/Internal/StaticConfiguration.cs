@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Arcanic.Endpoints.Internal;
@@ -5,6 +6,8 @@ namespace Arcanic.Endpoints.Internal;
 /// <summary>
 /// Calls the static <c>Configure</c> method of an endpoint or a group known only by its <see cref="Type"/>.
 /// </summary>
+[RequiresUnreferencedCode(TrimmingMessages.Mapping)]
+[RequiresDynamicCode(TrimmingMessages.DynamicCode)]
 internal static class StaticConfiguration
 {
     private static readonly MethodInfo ConfigureEndpointMethod =

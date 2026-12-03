@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Arcanic.Endpoints.Responses;
 using Microsoft.AspNetCore.Builder;
@@ -12,6 +13,8 @@ namespace Arcanic.Endpoints.Internal;
 /// <param name="Converter">A <c>Func&lt;TResponse, HttpContext, IResult&gt;</c>.</param>
 /// <param name="Descriptions">The responses to document.</param>
 /// <param name="ResponseType">The endpoint's response type.</param>
+[RequiresUnreferencedCode(TrimmingMessages.Mapping)]
+[RequiresDynamicCode(TrimmingMessages.DynamicCode)]
 internal sealed record ResponsePlan(Delegate Converter, IReadOnlyList<EndpointResponseDescription> Descriptions, Type ResponseType)
 {
     private static readonly MethodInfo CreateMethod =
