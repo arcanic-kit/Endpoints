@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Aspire AppHost: starts the Web API with the Aspire dashboard, which receives its traces, metrics and logs.
+       The API is added by path in AppHost.cs (AddDotnetProject), so it needs no ProjectReference here.
+       Like every sample, it runs on a single target framework (samples/Directory.Build.props): Aspire cannot start
+       a multi-targeted project. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>3b9e6f42-8d1c-4a7e-b5f0-2c6d9a1e7f38</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+  </ItemGroup>
+
+</Project>

@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
 
@@ -9,6 +12,7 @@
     <ProjectReference Include="..\..\..\src\Arcanic.Endpoints\Arcanic.Endpoints.csproj" />
     <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.Result\Arcanic.Endpoints.Result.csproj" />
     <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.FluentValidation\Arcanic.Endpoints.FluentValidation.csproj" />
+    <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.OpenTelemetry\Arcanic.Endpoints.OpenTelemetry.csproj" />
     <ProjectReference Include="..\CleanArchitecture.Application\CleanArchitecture.Application.csproj" />
     <ProjectReference Include="..\CleanArchitecture.Infrastructure\CleanArchitecture.Infrastructure.csproj" />
   </ItemGroup>

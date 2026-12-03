@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Arcanic.Endpoints.OpenTelemetry</PackageId>
+    <Description>OpenTelemetry integration for Arcanic.Endpoints: call AddTelemetry() on the endpoints builder to export a span for every endpoint call and request validation, and an endpoint duration metric.</Description>
+    <PackageTags>endpoints;repr;minimal-api;aspnetcore;opentelemetry;tracing;metrics;observability;dotnet</PackageTags>
+    <!-- The public API lives in the Arcanic.Endpoints namespace, so a single using covers the library and its add-ons. -->
+    <RootNamespace>Arcanic.Endpoints</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Only the OpenTelemetry API and its DI hooks: the application chooses the SDK setup and exporters. -->
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Api.ProviderBuilderExtensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Arcanic.Endpoints\Arcanic.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

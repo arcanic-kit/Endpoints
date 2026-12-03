@@ -18,6 +18,7 @@
     <File Path="samples/Directory.Build.props" />
   </Folder>
   <Folder Name="/samples/CleanArchitecture/">
+    <Project Path="samples/CleanArchitecture/CleanArchitecture.AppHost/CleanArchitecture.AppHost.csproj" />
     <Project Path="samples/CleanArchitecture/CleanArchitecture.Domain/CleanArchitecture.Domain.csproj" />
     <Project Path="samples/CleanArchitecture/CleanArchitecture.Application/CleanArchitecture.Application.csproj" />
     <Project Path="samples/CleanArchitecture/CleanArchitecture.Infrastructure/CleanArchitecture.Infrastructure.csproj" />
@@ -29,11 +30,13 @@
     <Project Path="src/Arcanic.Endpoints/Arcanic.Endpoints.csproj" />
     <Project Path="src/Arcanic.Endpoints.Result/Arcanic.Endpoints.Result.csproj" />
     <Project Path="src/Arcanic.Endpoints.FluentValidation/Arcanic.Endpoints.FluentValidation.csproj" />
+    <Project Path="src/Arcanic.Endpoints.OpenTelemetry/Arcanic.Endpoints.OpenTelemetry.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
     <Project Path="tests/Arcanic.Endpoints.Tests/Arcanic.Endpoints.Tests.csproj" />
     <Project Path="tests/Arcanic.Endpoints.Result.Tests/Arcanic.Endpoints.Result.Tests.csproj" />
     <Project Path="tests/Arcanic.Endpoints.FluentValidation.Tests/Arcanic.Endpoints.FluentValidation.Tests.csproj" />
+    <Project Path="tests/Arcanic.Endpoints.OpenTelemetry.Tests/Arcanic.Endpoints.OpenTelemetry.Tests.csproj" />
   </Folder>
 </Solution>

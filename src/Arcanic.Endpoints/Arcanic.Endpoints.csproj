@@ -15,4 +15,10 @@
     <InternalsVisibleTo Include="Arcanic.Endpoints.Tests" />
   </ItemGroup>
 
+  <!-- The telemetry sources and settings (Diagnostics/EndpointTelemetry) stay internal to the Arcanic.Endpoints package family. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Arcanic.Endpoints.FluentValidation" />
+    <InternalsVisibleTo Include="Arcanic.Endpoints.OpenTelemetry" />
+  </ItemGroup>
+
 </Project>

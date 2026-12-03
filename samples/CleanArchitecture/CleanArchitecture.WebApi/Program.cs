@@ -2,6 +2,9 @@ using Arcanic.Endpoints;
 using Arcanic.FluentValidation;
 using CleanArchitecture.Application;
 using CleanArchitecture.Infrastructure;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,12 +22,22 @@ builder.Services
     .AddArcanicFluentValidation(options => options.ValidatorLifetime = ServiceLifetime.Singleton)
     .AddValidatorsFromAssemblyContaining<Program>();
 
-// One class per endpoint, found by scanning; Result responses and request validation come from the add-ons.
+// One class per endpoint, found by scanning; Result responses, request validation and telemetry come from the add-ons.
 builder.Services
     .AddArcanicEndpoints()
     .AddEndpointsFromAssemblyContaining<Program>()
     .AddResultMapping()
-    .AddValidation();
+    .AddValidation()
+    .AddTelemetry();
+
+// App-wide OpenTelemetry setup. The endpoints' and the mediator's spans and metrics join it through their AddTelemetry()
+// calls. Exported over OTLP: run CleanArchitecture.AppHost and Aspire sets the OTEL_* environment variables (endpoint,
+// service name), so everything shows up in the Aspire dashboard. Run on its own, the API sends to the OTLP default
+// (localhost:4317), and the export fails quietly when nothing listens there.
+builder.Services.AddOpenTelemetry()
+    .WithTracing(static tracing => tracing.AddAspNetCoreInstrumentation())
+    .WithMetrics(static metrics => metrics.AddAspNetCoreInstrumentation())
+    .UseOtlpExporter();
 
 var app = builder.Build();
 

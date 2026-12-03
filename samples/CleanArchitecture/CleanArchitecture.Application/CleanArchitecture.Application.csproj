@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Arcanic.Mediator.Command" />
     <PackageReference Include="Arcanic.Mediator.Query" />
+    <PackageReference Include="Arcanic.Mediator.OpenTelemetry" />
   </ItemGroup>
 
   <ItemGroup>

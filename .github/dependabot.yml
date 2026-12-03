@@ -2,8 +2,8 @@ version: 2
 
 updates:
   # NuGet packages, versioned centrally in Directory.Packages.props.
-  # The libraries depend only on the ASP.NET Core shared framework and on Arcanic.Result / Arcanic.FluentValidation;
-  # the rest are test and sample packages.
+  # The libraries depend only on the ASP.NET Core shared framework, on Arcanic.Result / Arcanic.FluentValidation
+  # and on the OpenTelemetry API; the rest are test and sample packages.
   - package-ecosystem: nuget
     directory: /
     target-branch: main
@@ -19,8 +19,12 @@ updates:
       arcanic:
         patterns:
           - "Arcanic.*"
+      opentelemetry:
+        patterns:
+          - "OpenTelemetry*"
       sample:
         patterns:
+          - "Aspire.*"
           - "Microsoft.AspNetCore.OpenApi"
           - "Scalar.AspNetCore"
     ignore:

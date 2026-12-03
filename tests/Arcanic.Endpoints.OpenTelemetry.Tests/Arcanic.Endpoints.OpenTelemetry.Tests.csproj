@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- AddTelemetry() integration tests run against the real OpenTelemetry SDK with in-memory exporters. -->
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Exporter.InMemory" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Arcanic.Endpoints.OpenTelemetry\Arcanic.Endpoints.OpenTelemetry.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -26,6 +26,7 @@
 - 🧯 **Problem details by default**, or your own response format: one factory decides how every success and failure is written
 - ✅ **[Arcanic.Result](https://github.com/arcanic-kit/Result)**: return `Result<T>`, and failures become problem responses with the right status code
 - 🛡️ **[Arcanic.FluentValidation](https://github.com/arcanic-kit/FluentValidation)**: requests that have a validator are validated before the endpoint runs
+- 🔭 **OpenTelemetry**: a span and a duration metric for every endpoint call, with one call
 - 🪶 **Light**: built on Minimal APIs, with no dependency beyond the ASP.NET Core shared framework
 
 ## 📦 Installation
@@ -34,6 +35,7 @@
 dotnet add package Arcanic.Endpoints
 dotnet add package Arcanic.Endpoints.Result             # endpoints that return Result / Result<T>
 dotnet add package Arcanic.Endpoints.FluentValidation   # automatic request validation
+dotnet add package Arcanic.Endpoints.OpenTelemetry      # tracing and metrics
 ```
 
 > 🎯 Targets **.NET 10** and **.NET 11**. The core package depends only on the ASP.NET Core shared framework.
@@ -255,6 +257,51 @@ Every endpoint whose request type has an `IValidator<TRequest>` validates it bef
 
 Change the status, title or detail with `AddValidation(options => ...)`.
 
+## 🔭 OpenTelemetry
+
+Trace every endpoint call, and measure how long it takes:
+
+```csharp
+builder.Services.AddArcanicEndpoints()
+    .AddEndpointsFromAssemblyContaining<Program>()
+    .AddValidation()
+    .AddTelemetry(); // 🔭 that's all the endpoints need
+```
+
+`AddTelemetry()` plugs the endpoints into your app's OpenTelemetry setup. Your app still chooses where telemetry goes, as it already does for ASP.NET Core:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation())
+    .WithMetrics(metrics => metrics.AddAspNetCoreInstrumentation())
+    .UseOtlpExporter(); // Aspire dashboard, Jaeger, Grafana, ...
+```
+
+A request then reads as one trace. With [Arcanic.Mediator](https://github.com/arcanic-kit/Mediator)'s own `AddTelemetry()`, its spans nest under the endpoint:
+
+```
+POST v1/products
+├─ Validate CreateProductRequest
+└─ Handle CreateProductEndpoint
+   └─ Send CreateProductCommand
+      └─ Handle CreateProductCommandHandler
+```
+
+| Span | Attributes |
+|------|------------|
+| `Handle {Endpoint}`: creating the endpoint, `HandleAsync` and converting its response | `arcanic.endpoints.endpoint.type` |
+| `Validate {Request}` (with `Arcanic.Endpoints.FluentValidation`) | `arcanic.endpoints.request.type`, `arcanic.endpoints.validator.type`, `arcanic.endpoints.validation.valid`, `arcanic.endpoints.validation.error_count` |
+
+The validation span ends before the endpoint runs, so the two are siblings, and an invalid request has no `Handle` span. An invalid request isn't an error: the validation span tells it with `arcanic.endpoints.validation.valid`, and ASP.NET Core's request span with its `400`. When something throws, the span gets an `Error` status, an `error.type` attribute and the exception (type, message and stack trace) as a span event.
+
+📊 The metric `arcanic.endpoints.handle.duration` (histogram, seconds) records every endpoint call, with `arcanic.endpoints.endpoint.type` and, on failure, `error.type`. It leaves out binding, filters and writing the response, which ASP.NET Core's `http.server.request.duration` includes.
+
+> 💡 `AddTelemetry(o => o.EnableMetrics = false)` keeps tracing only (or `EnableTracing = false` for metrics only). Not using `Arcanic.Endpoints.OpenTelemetry`? Subscribe directly with `AddSource("Arcanic.Endpoints")` and `AddMeter("Arcanic.Endpoints")`.
+>
+> 🔒 Exception messages often contain user input. `AddTelemetry(o => o.RecordExceptionMessages = false)` keeps them out of your telemetry backend; failed spans still get the status, `error.type`, the exception type and the stack trace.
+>
+> ⚡ With no listener attached, an endpoint call costs exactly what it did before: no span, no allocation.
+
 ## ⚙️ Endpoint options
 
 | In `Configure` | Does |
@@ -361,6 +408,7 @@ Endpoints can move one at a time: hand-written endpoints and `MapArcanicEndpoint
 | `Arcanic.Endpoints.Abstractions` | 🪶 `IEndpoint`, `IEndpointGroup`, `IEndpointContext`, `IEndpointResponseFactory`… Reference it from projects that only declare endpoints or extend the library |
 | `Arcanic.Endpoints.Result` | ✅ `Result` and `Result<T>` responses |
 | `Arcanic.Endpoints.FluentValidation` | 🛡️ Automatic request validation |
+| `Arcanic.Endpoints.OpenTelemetry` | 🔭 Tracing and metrics: `AddTelemetry()` |
 
 ## 📂 Sample
 
@@ -371,6 +419,12 @@ dotnet run --project samples/CleanArchitecture/CleanArchitecture.WebApi
 ```
 
 Then open http://localhost:5180/scalar/v1 to browse and call the API.
+
+🔭 To see the traces and metrics, start it through [Aspire](https://aspire.dev) instead. The app host launches the API and opens the Aspire dashboard:
+
+```bash
+dotnet run --project samples/CleanArchitecture/CleanArchitecture.AppHost
+```
 
 ## 💬 Support
 

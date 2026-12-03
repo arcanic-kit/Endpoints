@@ -20,12 +20,28 @@
     <PackageVersion Include="Arcanic.Result" Version="11.0.0" />
   </ItemGroup>
 
+  <!-- OpenTelemetry: the library only needs the API; the SDK, instrumentation and exporters are for the sample and tests -->
+  <ItemGroup>
+    <PackageVersion Include="OpenTelemetry.Api.ProviderBuilderExtensions" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+  </ItemGroup>
+
   <!-- Sample -->
   <ItemGroup>
     <PackageVersion Include="Arcanic.Mediator.Command" Version="11.1.0" />
+    <PackageVersion Include="Arcanic.Mediator.OpenTelemetry" Version="11.1.0" />
     <PackageVersion Include="Arcanic.Mediator.Query" Version="11.1.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
+  </ItemGroup>
+
+  <!-- Aspire: the sample's app host, which runs the Web API with the Aspire dashboard -->
+  <ItemGroup>
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
   </ItemGroup>
 
   <!-- Tests -->

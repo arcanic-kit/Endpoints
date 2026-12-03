@@ -1,3 +1,4 @@
+using Arcanic.Endpoints.Diagnostics;
 using Arcanic.Endpoints.Responses;
 using Arcanic.FluentValidation;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +25,9 @@ internal sealed class ValidationEndpointFilter<TRequest>(IEndpointResponseFactor
         }
 
         var validator = context.HttpContext.RequestServices.GetRequiredService<IValidator<TRequest>>();
-        var result = await validator.ValidateAsync(request, context.HttpContext.RequestAborted).ConfigureAwait(false);
+        var result = EndpointTelemetry.IsTracingEnabled
+            ? await ValidationTelemetry.ValidateAsync(validator, request, context.HttpContext.RequestAborted).ConfigureAwait(false)
+            : await validator.ValidateAsync(request, context.HttpContext.RequestAborted).ConfigureAwait(false);
 
         if (result.IsValid)
         {

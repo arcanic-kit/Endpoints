@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using Arcanic.Endpoints.Conventions;
+using Arcanic.Endpoints.Diagnostics;
 using Arcanic.Endpoints.Responses;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -150,7 +151,41 @@ internal static class EndpointMapper
         return routes.MapMethods(pattern, httpMethods, handler);
     }
 
-    private static async Task<IResult> InvokeAsync<TEndpoint, TRequest, TResponse>(
+    // Each call runs inside a span when telemetry is listened to. The traced path is a separate method: a lambda
+    // capturing the parameters here would allocate its closure on every call, traced or not.
+    private static Task<IResult> InvokeAsync<TEndpoint, TRequest, TResponse>(
+        TRequest request,
+        HttpContext httpContext,
+        Func<TResponse, HttpContext, IResult> convert)
+        where TEndpoint : class, IEndpoint<TRequest, TResponse>
+        where TRequest : notnull =>
+        EndpointTelemetry.IsEnabled
+            ? InvokeTracedAsync<TEndpoint, TRequest, TResponse>(request, httpContext, convert)
+            : InvokeCoreAsync<TEndpoint, TRequest, TResponse>(request, httpContext, convert);
+
+    private static Task<IResult> InvokeAsync<TEndpoint, TResponse>(
+        HttpContext httpContext,
+        Func<TResponse, HttpContext, IResult> convert)
+        where TEndpoint : class, IEndpoint<TResponse> =>
+        EndpointTelemetry.IsEnabled
+            ? InvokeTracedAsync<TEndpoint, TResponse>(httpContext, convert)
+            : InvokeCoreAsync<TEndpoint, TResponse>(httpContext, convert);
+
+    private static Task<IResult> InvokeTracedAsync<TEndpoint, TRequest, TResponse>(
+        TRequest request,
+        HttpContext httpContext,
+        Func<TResponse, HttpContext, IResult> convert)
+        where TEndpoint : class, IEndpoint<TRequest, TResponse>
+        where TRequest : notnull =>
+        EndpointTelemetry.TraceHandleAsync<TEndpoint>(() => InvokeCoreAsync<TEndpoint, TRequest, TResponse>(request, httpContext, convert));
+
+    private static Task<IResult> InvokeTracedAsync<TEndpoint, TResponse>(
+        HttpContext httpContext,
+        Func<TResponse, HttpContext, IResult> convert)
+        where TEndpoint : class, IEndpoint<TResponse> =>
+        EndpointTelemetry.TraceHandleAsync<TEndpoint>(() => InvokeCoreAsync<TEndpoint, TResponse>(httpContext, convert));
+
+    private static async Task<IResult> InvokeCoreAsync<TEndpoint, TRequest, TResponse>(
         TRequest request,
         HttpContext httpContext,
         Func<TResponse, HttpContext, IResult> convert)
@@ -163,7 +198,7 @@ internal static class EndpointMapper
         return convert(response, httpContext);
     }
 
-    private static async Task<IResult> InvokeAsync<TEndpoint, TResponse>(
+    private static async Task<IResult> InvokeCoreAsync<TEndpoint, TResponse>(
         HttpContext httpContext,
         Func<TResponse, HttpContext, IResult> convert)
         where TEndpoint : class, IEndpoint<TResponse>

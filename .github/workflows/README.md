@@ -10,7 +10,7 @@ This directory contains GitHub Actions workflows for the Arcanic.Endpoints proje
 - Pull requests to the `main` branch
 
 **What it does:**
-- Builds the solution and runs the tests against .NET 10 and 11 (the core package and both add-ons, end to end on an in-memory test server)
+- Builds the solution and runs the tests against .NET 10 and 11 (the core package and the add-ons, end to end on an in-memory test server)
 - Runs all tests with code coverage collection
 - Validates package creation
 - Uses the `Arcanic.Endpoints.slnx` solution file
@@ -88,6 +88,7 @@ The workflow creates packages for the source projects in the solution:
 - `Arcanic.Endpoints.Abstractions`
 - `Arcanic.Endpoints.Result`
 - `Arcanic.Endpoints.FluentValidation`
+- `Arcanic.Endpoints.OpenTelemetry`
 
 Note: Sample projects and test projects are excluded from packaging.
 

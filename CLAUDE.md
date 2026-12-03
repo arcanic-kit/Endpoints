@@ -14,7 +14,7 @@ dotnet build Arcanic.Endpoints.slnx --configuration Release --no-restore
 # Tests use xunit.v3 on Microsoft Testing Platform (opted in via global.json), so
 # dotnet test takes --solution/--project and MTP options, not VSTest ones (--filter, --collect).
 
-# Run all tests (core package and both add-ons, end to end on an in-memory test server)
+# Run all tests (core package and the add-ons, end to end on an in-memory test server)
 dotnet test --solution Arcanic.Endpoints.slnx --configuration Release --no-build
 
 # Run tests with coverage (coverlet.MTP, Cobertura output)
@@ -28,6 +28,9 @@ dotnet pack Arcanic.Endpoints.slnx --configuration Release --no-build --output .
 
 # Run the sample (OpenAPI UI at http://localhost:5180/scalar/v1)
 dotnet run --project samples/CleanArchitecture/CleanArchitecture.WebApi
+
+# Run the sample through Aspire, with its traces and metrics in the Aspire dashboard
+dotnet run --project samples/CleanArchitecture/CleanArchitecture.AppHost
 ```
 
 ## What this is
@@ -40,8 +43,16 @@ The REPR (Request, Endpoint, Response) pattern on top of ASP.NET Core Minimal AP
 - **`Arcanic.Endpoints`**: registration (`AddArcanicEndpoints`, `AddEndpoints…`, `UseResponseFactory`, `AddConvention`, `AddResponseConverter`), `MapArcanicEndpoints`, `EndpointContext`, `DefaultEndpointResponseFactory`, and the engine in `Internal/`
 - **`Arcanic.Endpoints.Result`**: `AddResultMapping`, a response converter for `Result`/`Result<T>`, `ToHttpResult`. Depends on `Arcanic.Result`. Public types live in `Arcanic.Endpoints`, internals in `Arcanic.Endpoints.ResultMapping`: never a namespace ending in `.Result`, which would hide the `Result` type
 - **`Arcanic.Endpoints.FluentValidation`**: `AddValidation`, a convention that adds a validation filter to endpoints whose request has a registered `IValidator<T>`. Depends on `Arcanic.FluentValidation`
+- **`Arcanic.Endpoints.OpenTelemetry`**: `AddTelemetry`, which subscribes the library's `ActivitySource` and `Meter` to the app's OpenTelemetry providers and sets `RecordExceptionMessages`. Depends on `OpenTelemetry.Api.ProviderBuilderExtensions` only; the app picks the SDK setup and exporters
 
 All packages reference ASP.NET Core through `FrameworkReference Microsoft.AspNetCore.App` (in `src/Directory.Build.props`), so they have no other Microsoft package dependency.
+
+## Telemetry (`src/Arcanic.Endpoints/Diagnostics/`)
+
+- **`ArcanicEndpointsDiagnostics`** (public): the source, meter and metric names. **`EndpointTelemetry`** (internal, visible to the FluentValidation and OpenTelemetry add-ons): the static `ActivitySource`/`Meter` named `Arcanic.Endpoints`, the `arcanic.endpoints.handle.duration` histogram, exception recording
+- `EndpointMapper.InvokeAsync` checks `EndpointTelemetry.IsEnabled` and only then goes through a separate `InvokeTracedAsync`, so the untraced path allocates no closure. The `Handle {Endpoint}` span covers resolving the endpoint, `HandleAsync` and the response conversion
+- The validation filter wraps only `ValidateAsync` in a `Validate {Request}` span (`Validation/ValidationTelemetry`), so it ends before the endpoint runs and the two spans are siblings
+- Telemetry tests call endpoints no other test uses (`Data/Traced.cs`): the source is process-wide and test classes run in parallel. `TelemetryCollector` (`tests/Shared`) listens with `ActivityListener`/`MeterListener`; `tests/Arcanic.Endpoints.OpenTelemetry.Tests` runs `AddTelemetry()` against the real SDK
 
 ## Engine (`src/Arcanic.Endpoints/Internal/`)
 
@@ -68,5 +79,5 @@ The major version follows the .NET major version (11.x for .NET 10/11), not SemV
 - **`Directory.Build.props`** (root): nullable, implicit usings, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `IsPackable=false` by default, `ContinuousIntegrationBuild` on GitHub Actions
 - **`src/Directory.Build.props`**: target frameworks `net10.0;net11.0`, the ASP.NET Core framework reference, `IsPackable=true`, NuGet metadata, version, package validation
 - **`tests/Directory.Build.props`**: target frameworks, `OutputType Exe` (xunit.v3), the test host, xunit and coverlet packages, and the shared helpers in `tests/Shared`
-- **`samples/Directory.Build.props`**: `net11.0` only
+- **`samples/Directory.Build.props`**: `net11.0` only. Keep samples single-targeted: Aspire cannot start a multi-targeted project. The AppHost uses `Microsoft.NET.Sdk` with `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet`, and adds the API by path with `AddDotnetProject` (no `Projects.*` class)
 - **`Directory.Packages.props`**: central package management. `Microsoft.AspNetCore.TestHost` tracks each target framework's release line
