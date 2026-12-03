@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the Clean Architecture sample's Web API from its build output and checks that it answers like a real app:
-# the endpoints found by scanning, Result responses, validation, problem responses and the OpenAPI document. Catches
+# the health endpoints, the endpoints found by scanning, Result responses, validation, problem responses and the OpenAPI document. Catches
 # what the in-memory test server can't: startup, configuration, and the packages working together in the sample.
 #
 # Usage: .github/scripts/smoke-test-sample.sh [configuration]   (default Release; build the solution first)
@@ -66,6 +66,8 @@ check() {
 }
 
 check GET  "/openapi/v1.json" 200
+check GET  "/health" 200
+check GET  "/alive" 200
 check GET  "/v1/products?take=10" 200
 check POST "/v1/products" 200 '{ "name": "Webcam", "price": 79.90 }'
 check POST "/v1/products" 400 '{ "name": "", "price": 0 }'

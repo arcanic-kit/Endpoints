@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Arcanic.Endpoints.Security</PackageId>
+    <Description>Security for Arcanic.Endpoints: call AddRateLimiting() on the endpoints builder to limit requests and writes per caller, with a 429 written in the API's response format.</Description>
+    <PackageTags>endpoints;repr;minimal-api;aspnetcore;security;rate-limiting;throttling;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <!-- Rate limiting ships with ASP.NET Core: no package dependency beyond Arcanic.Endpoints. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Arcanic.Endpoints\Arcanic.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

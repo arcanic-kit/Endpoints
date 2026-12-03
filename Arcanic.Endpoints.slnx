@@ -31,6 +31,8 @@
     <Project Path="src/Arcanic.Endpoints.Result/Arcanic.Endpoints.Result.csproj" />
     <Project Path="src/Arcanic.Endpoints.FluentValidation/Arcanic.Endpoints.FluentValidation.csproj" />
     <Project Path="src/Arcanic.Endpoints.OpenTelemetry/Arcanic.Endpoints.OpenTelemetry.csproj" />
+    <Project Path="src/Arcanic.Endpoints.Security/Arcanic.Endpoints.Security.csproj" />
+    <Project Path="src/Arcanic.Endpoints.Health/Arcanic.Endpoints.Health.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
@@ -38,5 +40,7 @@
     <Project Path="tests/Arcanic.Endpoints.Result.Tests/Arcanic.Endpoints.Result.Tests.csproj" />
     <Project Path="tests/Arcanic.Endpoints.FluentValidation.Tests/Arcanic.Endpoints.FluentValidation.Tests.csproj" />
     <Project Path="tests/Arcanic.Endpoints.OpenTelemetry.Tests/Arcanic.Endpoints.OpenTelemetry.Tests.csproj" />
+    <Project Path="tests/Arcanic.Endpoints.Security.Tests/Arcanic.Endpoints.Security.Tests.csproj" />
+    <Project Path="tests/Arcanic.Endpoints.Health.Tests/Arcanic.Endpoints.Health.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Arcanic.Endpoints.Security\Arcanic.Endpoints.Security.csproj" />
+  </ItemGroup>
+
+</Project>

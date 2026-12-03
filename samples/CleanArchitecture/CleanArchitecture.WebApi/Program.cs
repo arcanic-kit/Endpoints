@@ -1,4 +1,6 @@
 using Arcanic.Endpoints;
+using Arcanic.Endpoints.Health;
+using Arcanic.Endpoints.Security.RateLimiting;
 using Arcanic.FluentValidation;
 using CleanArchitecture.Application;
 using CleanArchitecture.Infrastructure;
@@ -19,13 +21,16 @@ builder.Services
     .AddArcanicFluentValidation(options => options.ValidatorLifetime = ServiceLifetime.Singleton)
     .AddValidatorsFromAssemblyContaining<Program>();
 
-// One class per endpoint, found by scanning; Result responses, request validation and telemetry come from the add-ons.
+// One class per endpoint, found by scanning; Result responses, request validation, telemetry, rate limiting (per caller,
+// requests and writes) and the /health and /alive endpoints come from the add-ons.
 builder.Services
     .AddArcanicEndpoints()
     .AddEndpointsFromAssemblyContaining<Program>()
     .AddResultMapping()
     .AddValidation()
-    .AddTelemetry();
+    .AddTelemetry()
+    .AddRateLimiting()
+    .AddHealthEndpoints();
 
 // App-wide OpenTelemetry setup. The endpoints' and the mediator's spans and metrics join it through their AddTelemetry()
 // calls. Exported over OTLP: run CleanArchitecture.AppHost and Aspire sets the OTEL_* environment variables (endpoint,
@@ -44,6 +49,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.UseRateLimiter();
 app.MapArcanicEndpoints();
 
 app.Run();
