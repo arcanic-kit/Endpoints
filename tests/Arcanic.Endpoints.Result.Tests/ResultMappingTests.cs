@@ -1,4 +1,5 @@
 using System.Net;
+using Arcanic.Endpoints.Responses;
 using Arcanic.Endpoints.Result.Tests.Data;
 using Arcanic.Endpoints.TestSupport;
 using Arcanic.Result;
@@ -22,8 +23,11 @@ public sealed class ResultMappingTests
             extra?.Invoke(builder);
         });
 
+    private static Task<EndpointTestHost> StartWithProblemDetailsAsync() =>
+        StartAsync(extra: static builder => builder.UseResponseFactory<ProblemDetailsEndpointResponseFactory>());
+
     [Fact]
-    public async Task Get_SuccessfulResult_ReturnsOkWithTheValue()
+    public async Task Get_SuccessfulResult_ReturnsOkEnvelopeWithTheValue()
     {
         // Arrange
         await using var host = await StartAsync();
@@ -33,14 +37,55 @@ public sealed class ResultMappingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(new ProductResponse(7, "Product 7"), await response.Content.ReadFromJsonAsync<ProductResponse>(TestContext.Current.CancellationToken));
+        var envelope = await response.ReadEnvelopeAsync<ProductResponse>();
+        Assert.True(envelope.IsSuccess);
+        Assert.Equal("Request processed successfully.", envelope.Message);
+        Assert.Equal(new ProductResponse(7, "Product 7"), envelope.Data);
+        Assert.Null(envelope.Errors);
     }
 
     [Fact]
-    public async Task Get_NotFound_ReturnsProblemDetailsWithTitleCodeDetailAndErrors()
+    public async Task Get_NotFound_ReturnsFailureEnvelopeWithTheErrorTypeAndDescription()
     {
         // Arrange
         await using var host = await StartAsync();
+
+        // Act
+        var response = await host.Client.GetAsync("/products/0", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+
+        var json = await response.ReadJsonAsync();
+        Assert.False(json.GetProperty("isSuccess").GetBoolean());
+        Assert.Equal("NotFound", json.GetProperty("message").GetString());
+        Assert.Equal(["Product 0 was not found."], json.GetProperty("errors").EnumerateArray().Select(static error => error.GetString()));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, json.GetProperty("data").ValueKind);
+        Assert.True(json.TryGetProperty("timestamp", out _));
+    }
+
+    [Fact]
+    public async Task Get_SeveralErrors_ListsEveryErrorDescription()
+    {
+        // Arrange
+        await using var host = await StartAsync();
+
+        // Act
+        var response = await host.Client.GetAsync("/products/-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var envelope = await response.ReadEnvelopeAsync<object>();
+        Assert.Equal("Validation", envelope.Message);
+        Assert.Equal(["The id must be positive.", "The id is out of range."], envelope.Errors!);
+    }
+
+    [Fact]
+    public async Task Get_NotFoundWithProblemDetailsFactory_ReturnsProblemDetailsWithTitleCodeDetailAndErrors()
+    {
+        // Arrange
+        await using var host = await StartWithProblemDetailsAsync();
 
         // Act
         var response = await host.Client.GetAsync("/products/0", TestContext.Current.CancellationToken);
@@ -62,10 +107,10 @@ public sealed class ResultMappingTests
     }
 
     [Fact]
-    public async Task Get_SeveralErrors_ListsEveryErrorWithTheMultipleErrorsDetail()
+    public async Task Get_SeveralErrorsWithProblemDetailsFactory_ListsEveryErrorWithTheMultipleErrorsDetail()
     {
         // Arrange
-        await using var host = await StartAsync();
+        await using var host = await StartWithProblemDetailsAsync();
 
         // Act
         var response = await host.Client.GetAsync("/products/-1", TestContext.Current.CancellationToken);
@@ -116,10 +161,26 @@ public sealed class ResultMappingTests
     }
 
     [Fact]
-    public async Task Delete_SuccessfulUntypedResult_ReturnsNoContent()
+    public async Task Delete_SuccessfulUntypedResult_ReturnsOkEnvelopeWithoutData()
     {
         // Arrange
         await using var host = await StartAsync();
+
+        // Act
+        var response = await host.Client.DeleteAsync("/products/7", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var envelope = await response.ReadEnvelopeAsync<object>();
+        Assert.True(envelope.IsSuccess);
+        Assert.Null(envelope.Data);
+    }
+
+    [Fact]
+    public async Task Delete_SuccessfulUntypedResultWithProblemDetailsFactory_ReturnsNoContent()
+    {
+        // Arrange
+        await using var host = await StartWithProblemDetailsAsync();
 
         // Act
         var response = await host.Client.DeleteAsync("/products/7", TestContext.Current.CancellationToken);
@@ -129,7 +190,7 @@ public sealed class ResultMappingTests
     }
 
     [Fact]
-    public async Task Delete_FailedUntypedResult_ReturnsProblem()
+    public async Task Delete_FailedUntypedResult_ReturnsFailureEnvelope()
     {
         // Arrange
         await using var host = await StartAsync();
@@ -139,11 +200,14 @@ public sealed class ResultMappingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("Product.NotFound", (await response.ReadJsonAsync()).GetProperty("code").GetString());
+        var envelope = await response.ReadEnvelopeAsync<object>();
+        Assert.False(envelope.IsSuccess);
+        Assert.Equal("NotFound", envelope.Message);
+        Assert.Equal(["Product 0 was not found."], envelope.Errors!);
     }
 
     [Fact]
-    public async Task MapArcanicEndpoints_ResultResponses_DocumentTheSuccessResponse()
+    public async Task MapArcanicEndpoints_ResultResponses_DocumentTheSuccessEnvelope()
     {
         // Arrange
         await using var host = await StartAsync();
@@ -156,9 +220,9 @@ public sealed class ResultMappingTests
 
         // Assert
         Assert.Contains(get.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
-            static metadata => metadata.StatusCode == 200 && metadata.Type == typeof(ProductResponse));
+            static metadata => metadata.StatusCode == 200 && metadata.Type == typeof(ApiResponse<ProductResponse>));
         Assert.Contains(delete.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
-            static metadata => metadata.StatusCode == 204);
+            static metadata => metadata.StatusCode == 200 && metadata.Type == typeof(ApiResponse<object>));
     }
 
     [Fact]
@@ -172,9 +236,9 @@ public sealed class ResultMappingTests
         var missing = await host.Client.GetAsync("/products/0/name", TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("Product 7", await found.Content.ReadFromJsonAsync<string>(TestContext.Current.CancellationToken));
+        Assert.Equal("Product 7", await found.ReadDataAsync<string>());
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        Assert.Equal("application/problem+json", missing.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("NotFound", (await missing.ReadEnvelopeAsync<object>()).Message);
     }
 
     [Fact]
@@ -192,32 +256,5 @@ public sealed class ResultMappingTests
 
         // Assert
         Assert.Contains("AddResultMapping", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task CustomResponseFactory_ExistingEnvelopeContract_IsKeptForSuccessesAndFailures()
-    {
-        // Arrange: an API that wraps every response in ApiResponse<T>, with 200 also for results without data
-        await using var host = await StartAsync(extra: static builder => builder.UseResponseFactory<ApiResponseFactory>());
-
-        // Act
-        var found = await host.Client.GetAsync("/products/7", TestContext.Current.CancellationToken);
-        var deleted = await host.Client.DeleteAsync("/products/7", TestContext.Current.CancellationToken);
-        var missing = await host.Client.GetAsync("/products/0", TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
-        var success = await found.Content.ReadFromJsonAsync<ApiResponse<ProductResponse>>(TestContext.Current.CancellationToken);
-        Assert.True(success!.IsSuccess);
-        Assert.Equal(new ProductResponse(7, "Product 7"), success.Data);
-
-        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
-        Assert.True((await deleted.Content.ReadFromJsonAsync<ApiResponse<object>>(TestContext.Current.CancellationToken))!.IsSuccess);
-
-        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        var failure = await missing.Content.ReadFromJsonAsync<ApiResponse<object>>(TestContext.Current.CancellationToken);
-        Assert.False(failure!.IsSuccess);
-        Assert.Equal("NotFound", failure.Message);
-        Assert.Equal(["Product 0 was not found."], failure.Errors);
     }
 }

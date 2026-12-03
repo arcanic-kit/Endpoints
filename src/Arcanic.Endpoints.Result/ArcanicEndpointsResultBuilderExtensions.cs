@@ -15,6 +15,12 @@ public static class ArcanicEndpointsResultBuilderExtensions
     /// <see cref="IEndpointResponseFactory.Ok{TValue}"/>, a successful <c>Result</c> with
     /// <see cref="IEndpointResponseFactory.NoContent"/>, and a failure with <see cref="IEndpointResponseFactory.Problem"/>.
     /// </summary>
+    /// <remarks>
+    /// With the default response factory, each is an <see cref="ApiResponse{TData}"/>: a success carries the value in
+    /// <c>data</c> (none for <c>Result</c>), with <c>200 OK</c>; a failure has its first error type's status code
+    /// (<see cref="ArcanicEndpointsResultOptions.StatusCodes"/>), that error type as the message, for example
+    /// <c>NotFound</c>, and the description of each error in <c>errors</c>.
+    /// </remarks>
     /// <param name="builder">The builder.</param>
     /// <param name="configure">Configures the mapping, for example the status code of each error type.
     /// Calling this method again adds to the configuration.</param>

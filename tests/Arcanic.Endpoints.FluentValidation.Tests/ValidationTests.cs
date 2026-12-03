@@ -1,5 +1,6 @@
 using System.Net;
 using Arcanic.Endpoints.FluentValidation.Tests.Data;
+using Arcanic.Endpoints.Responses;
 using Arcanic.Endpoints.TestSupport;
 using Arcanic.FluentValidation;
 using Microsoft.AspNetCore.Http;
@@ -27,7 +28,7 @@ public sealed class ValidationTests
         });
 
     [Fact]
-    public async Task Post_InvalidBody_ReturnsValidationProblemWithoutCallingTheEndpoint()
+    public async Task Post_InvalidBody_ReturnsFailureEnvelopeWithoutCallingTheEndpoint()
     {
         // Arrange
         await using var host = await StartAsync();
@@ -37,13 +38,12 @@ public sealed class ValidationTests
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
 
-        var problem = await response.ReadJsonAsync();
-        Assert.Equal("Validation failed.", problem.GetProperty("title").GetString());
-        var errors = problem.GetProperty("errors");
-        Assert.Equal(1, errors.GetProperty("Name").GetArrayLength());
-        Assert.Equal(1, errors.GetProperty("Age").GetArrayLength());
+        var envelope = await response.ReadEnvelopeAsync<object>();
+        Assert.False(envelope.IsSuccess);
+        Assert.Equal("Validation failed.", envelope.Message);
+        Assert.Equal(["'Name' must not be empty.", "'Age' must be greater than '0'."], envelope.Errors!);
 
         Assert.Equal(0, host.App.Services.GetRequiredService<CallCounter>().Calls);
     }
@@ -59,12 +59,12 @@ public sealed class ValidationTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(new CustomerResponse("Ada", 36), await response.Content.ReadFromJsonAsync<CustomerResponse>(TestContext.Current.CancellationToken));
+        Assert.Equal(new CustomerResponse("Ada", 36), await response.ReadDataAsync<CustomerResponse>());
         Assert.Equal(1, host.App.Services.GetRequiredService<CallCounter>().Calls);
     }
 
     [Fact]
-    public async Task Get_InvalidQueryString_ReturnsValidationProblem()
+    public async Task Get_InvalidQueryString_ReturnsFailureEnvelope()
     {
         // Arrange
         await using var host = await StartAsync();
@@ -75,7 +75,7 @@ public sealed class ValidationTests
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
-        Assert.True((await invalid.ReadJsonAsync()).GetProperty("errors").TryGetProperty("Take", out _));
+        Assert.StartsWith("'Take' must be between 1 and 100.", Assert.Single((await invalid.ReadEnvelopeAsync<object>()).Errors!), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
     }
 
@@ -107,11 +107,11 @@ public sealed class ValidationTests
 
         // Assert
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Equal("Invalid customer.", (await response.ReadJsonAsync()).GetProperty("title").GetString());
+        Assert.Equal("Invalid customer.", (await response.ReadEnvelopeAsync<object>()).Message);
     }
 
     [Fact]
-    public async Task MapArcanicEndpoints_ValidatedEndpoint_DocumentsTheValidationProblem()
+    public async Task MapArcanicEndpoints_ValidatedEndpoint_DocumentsTheValidationFailure()
     {
         // Arrange
         await using var host = await StartAsync();
@@ -122,7 +122,7 @@ public sealed class ValidationTests
 
         // Assert
         Assert.Contains(validated.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
-            static metadata => metadata.StatusCode == 400 && metadata.Type == typeof(HttpValidationProblemDetails));
+            static metadata => metadata.StatusCode == 400 && metadata.Type == typeof(ApiResponse<object>));
         Assert.DoesNotContain(unvalidated.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>(),
             static metadata => metadata.StatusCode == 400);
     }
@@ -138,6 +138,6 @@ public sealed class ValidationTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("", await response.Content.ReadFromJsonAsync<string>(TestContext.Current.CancellationToken));
+        Assert.Equal("", await response.ReadDataAsync<string>());
     }
 }

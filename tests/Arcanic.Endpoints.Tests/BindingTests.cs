@@ -34,7 +34,7 @@ public sealed class BindingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var order = await response.Content.ReadFromJsonAsync<OrderResponse>(TestContext.Current.CancellationToken);
+        var order = await response.ReadDataAsync<OrderResponse>();
         Assert.Equal(new OrderResponse(CreateOrderEndpoint.CreatedId, "book", 2), order);
     }
 
@@ -46,7 +46,7 @@ public sealed class BindingTests
         var id = Guid.NewGuid();
 
         // Act
-        var order = await host.Client.GetFromJsonAsync<OrderResponse>($"/v1/orders/{id}?product=pen", TestContext.Current.CancellationToken);
+        var order = await host.Client.GetDataAsync<OrderResponse>($"/v1/orders/{id}?product=pen", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(new OrderResponse(id, "pen", 1), order);
@@ -64,7 +64,7 @@ public sealed class BindingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var order = await response.Content.ReadFromJsonAsync<OrderResponse>(TestContext.Current.CancellationToken);
+        var order = await response.ReadDataAsync<OrderResponse>();
         Assert.Equal(new OrderResponse(id, "lamp", 3), order);
     }
 
@@ -82,7 +82,7 @@ public sealed class BindingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var upload = await response.Content.ReadFromJsonAsync<UploadResponse>(TestContext.Current.CancellationToken);
+        var upload = await response.ReadDataAsync<UploadResponse>();
         Assert.Equal(new UploadResponse("photo.png", 4), upload);
     }
 
@@ -101,7 +101,7 @@ public sealed class BindingTests
         });
 
         // Act
-        var user = await host.Client.GetFromJsonAsync<CurrentUserResponse>("/me", TestContext.Current.CancellationToken);
+        var user = await host.Client.GetDataAsync<CurrentUserResponse>("/me", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(new CurrentUserResponse("ada"), user);
@@ -136,7 +136,7 @@ public sealed class BindingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(new SearchResponse("lamp", 2), await response.Content.ReadFromJsonAsync<SearchResponse>(TestContext.Current.CancellationToken));
+        Assert.Equal(new SearchResponse("lamp", 2), await response.ReadDataAsync<SearchResponse>());
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class BindingTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("desk", await response.Content.ReadFromJsonAsync<string>(TestContext.Current.CancellationToken));
+        Assert.Equal("desk", await response.ReadDataAsync<string>());
         Assert.Equal(["PATCH"], host.EndpointAt("/rename").Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods);
     }
 

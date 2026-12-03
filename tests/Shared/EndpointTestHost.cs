@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Arcanic.Endpoints.Responses;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
@@ -68,5 +69,32 @@ public static class HttpResponseMessageExtensions
         var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         using var document = JsonDocument.Parse(content);
         return document.RootElement.Clone();
+    }
+
+    /// <summary>
+    /// Reads the <see cref="ApiResponse{TData}"/> envelope the default response factory writes.
+    /// </summary>
+    public static async Task<ApiResponse<TData>> ReadEnvelopeAsync<TData>(this HttpResponseMessage response) =>
+        await response.Content.ReadFromJsonAsync<ApiResponse<TData>>(TestContext.Current.CancellationToken)
+            ?? throw new InvalidOperationException("The response has no body.");
+
+    /// <summary>
+    /// Reads the data of a successful <see cref="ApiResponse{TData}"/> envelope.
+    /// </summary>
+    public static async Task<TData?> ReadDataAsync<TData>(this HttpResponseMessage response)
+    {
+        var envelope = await response.ReadEnvelopeAsync<TData>();
+        Assert.True(envelope.IsSuccess);
+        return envelope.Data;
+    }
+
+    /// <summary>
+    /// Sends a GET request and reads the data of its successful <see cref="ApiResponse{TData}"/> envelope.
+    /// </summary>
+    public static async Task<TData?> GetDataAsync<TData>(this HttpClient client, string requestUri, CancellationToken cancellationToken)
+    {
+        using var response = await client.GetAsync(requestUri, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.ReadDataAsync<TData>();
     }
 }

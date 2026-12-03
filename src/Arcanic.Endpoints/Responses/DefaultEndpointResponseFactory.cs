@@ -1,93 +1,104 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Arcanic.Endpoints.Responses;
 
 /// <summary>
-/// The default response format: the value as is with <c>200 OK</c>, <c>204 No Content</c> for empty successes,
-/// and RFC 9457 problem details for failures.
+/// The default response format: every response, successful or not, in an <see cref="ApiResponse{TData}"/> envelope.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A problem whose errors name a property is written as a validation problem: its <c>errors</c> member maps each property
-/// to its messages. Any other problem lists its errors, with their code and message, in an <c>errors</c> extension.
-/// The problem's code, when it has one, is in a <c>code</c> extension.
+/// A success is <c>200 OK</c> with its value in <c>data</c> and <see cref="SuccessMessage"/>; a success without a value is
+/// <c>200 OK</c> too, with no data, so a client always gets a body to read. A failure has the problem's status code, its
+/// title as the message (for a failed <c>Result</c>, the error type, such as <c>NotFound</c>; for a request that failed
+/// validation, <c>Validation failed.</c>) and its error messages in <c>errors</c>, or its detail when it lists none.
 /// </para>
 /// <para>
-/// Problems are written through <c>IProblemDetailsService</c> when the application registers it (<c>AddProblemDetails</c>),
-/// so its customizations apply. Derive from this class to change part of the format.
+/// The timestamp comes from the <see cref="TimeProvider"/> registered in the application, or the system clock.
+/// Derive from this class to change part of the format, or register <see cref="ProblemDetailsEndpointResponseFactory"/>
+/// for RFC 9457 problem details without an envelope.
 /// </para>
 /// </remarks>
 public class DefaultEndpointResponseFactory : IEndpointResponseFactory
 {
+    /// <summary>
+    /// The default <see cref="SuccessMessage"/>: <c>Request processed successfully.</c>
+    /// </summary>
+    public const string DefaultSuccessMessage = "Request processed successfully.";
+
     private const string JsonContentType = "application/json";
-    private const string ProblemContentType = "application/problem+json";
+
+    /// <summary>
+    /// Gets the message of every successful response. Defaults to <see cref="DefaultSuccessMessage"/>.
+    /// </summary>
+    protected virtual string SuccessMessage => DefaultSuccessMessage;
 
     /// <inheritdoc />
-    public virtual IResult Ok<TValue>(TValue value, HttpContext httpContext) => TypedResults.Ok(value);
+    public virtual IResult Ok<TValue>(TValue value, HttpContext httpContext) =>
+        TypedResults.Ok(ApiResponse<TValue>.Success(value, SuccessMessage, GetTimestamp(httpContext)));
 
     /// <inheritdoc />
-    public virtual IResult NoContent(HttpContext httpContext) => TypedResults.NoContent();
+    public virtual IResult NoContent(HttpContext httpContext) =>
+        TypedResults.Ok(ApiResponse<object>.Success(null, SuccessMessage, GetTimestamp(httpContext)));
 
     /// <inheritdoc />
+    // Responses are written only by mapped endpoints, and MapArcanicEndpoints requires dynamic and unreferenced code.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Runs only from endpoints mapped by MapArcanicEndpoints, annotated with RequiresUnreferencedCode.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Runs only from endpoints mapped by MapArcanicEndpoints, annotated with RequiresDynamicCode.")]
     public virtual IResult Problem(EndpointProblem problem, HttpContext httpContext)
     {
         ArgumentNullException.ThrowIfNull(problem);
 
-        var details = CreateProblemDetails(problem);
-        return TypedResults.Problem(details);
+        var response = ApiResponse<object>.Failure(problem.Title, GetErrorMessages(problem), GetTimestamp(httpContext));
+        return TypedResults.Json(response, statusCode: problem.StatusCode);
     }
 
     /// <inheritdoc />
-    public virtual EndpointResponseDescription DescribeOk(Type valueType) =>
-        new(StatusCodes.Status200OK, valueType, JsonContentType);
+    public virtual EndpointResponseDescription DescribeOk(Type valueType)
+    {
+        ArgumentNullException.ThrowIfNull(valueType);
+
+        return Envelope(StatusCodes.Status200OK, valueType);
+    }
 
     /// <inheritdoc />
     public virtual EndpointResponseDescription DescribeNoContent() =>
-        new(StatusCodes.Status204NoContent);
+        Envelope(StatusCodes.Status200OK, typeof(object));
 
     /// <inheritdoc />
     public virtual EndpointResponseDescription DescribeProblem(int statusCode) =>
-        new(statusCode, typeof(ProblemDetails), ProblemContentType);
+        Envelope(statusCode, typeof(object));
 
     /// <inheritdoc />
     public virtual EndpointResponseDescription DescribeValidationProblem() =>
-        new(StatusCodes.Status400BadRequest, typeof(HttpValidationProblemDetails), ProblemContentType);
+        Envelope(StatusCodes.Status400BadRequest, typeof(object));
 
     /// <summary>
-    /// Creates the problem details written for a problem.
+    /// Gets the time a response is written at, in UTC.
     /// </summary>
-    /// <param name="problem">The problem.</param>
-    /// <returns>A <see cref="HttpValidationProblemDetails"/> when an error names a property, a <see cref="ProblemDetails"/> otherwise.</returns>
-    protected virtual ProblemDetails CreateProblemDetails(EndpointProblem problem)
+    /// <param name="httpContext">The current HTTP context.</param>
+    /// <returns>The current time of the application's <see cref="TimeProvider"/>, or of the system clock.</returns>
+    protected virtual DateTime GetTimestamp(HttpContext httpContext)
     {
-        ArgumentNullException.ThrowIfNull(problem);
+        ArgumentNullException.ThrowIfNull(httpContext);
 
-        var isValidation = problem.Errors.Any(static error => error.Property is not null);
-
-        ProblemDetails details = isValidation
-            ? new HttpValidationProblemDetails(GroupByProperty(problem.Errors))
-            : new ProblemDetails();
-
-        details.Status = problem.StatusCode;
-        details.Title = problem.Title;
-        details.Detail = problem.Detail;
-
-        if (problem.Code is not null)
-        {
-            details.Extensions["code"] = problem.Code;
-        }
-
-        if (!isValidation && problem.Errors.Count > 0)
-        {
-            details.Extensions["errors"] = problem.Errors;
-        }
-
-        return details;
+        var timeProvider = httpContext.RequestServices?.GetService<TimeProvider>() ?? TimeProvider.System;
+        return timeProvider.GetUtcNow().UtcDateTime;
     }
 
-    private static Dictionary<string, string[]> GroupByProperty(IReadOnlyList<EndpointProblemError> errors) =>
-        errors
-            .GroupBy(static error => error.Property ?? string.Empty, StringComparer.Ordinal)
-            .ToDictionary(static group => group.Key, static group => group.Select(static error => error.Message).ToArray(), StringComparer.Ordinal);
+    private static string[] GetErrorMessages(EndpointProblem problem)
+    {
+        if (problem.Errors.Count > 0)
+        {
+            return problem.Errors.Select(static error => error.Message).ToArray();
+        }
+
+        return string.IsNullOrEmpty(problem.Detail) ? [] : [problem.Detail];
+    }
+
+    // Describe… methods are called only by MapArcanicEndpoints.
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Runs only from MapArcanicEndpoints, annotated with RequiresDynamicCode.")]
+    private static EndpointResponseDescription Envelope(int statusCode, Type dataType) =>
+        new(statusCode, typeof(ApiResponse<>).MakeGenericType(dataType), JsonContentType);
 }
