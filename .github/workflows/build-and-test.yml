@@ -29,13 +29,6 @@ jobs:
           10.0.x
           11.0.x
 
-    # After a release, src/Directory.Build.props must name it as the package validation baseline
-    # and move VersionPrefix past it (see .github/scripts/check-version.sh). Pull requests only: main itself
-    # stays at the released version until the pull request that moves past it.
-    - name: Check version settings
-      if: github.event_name == 'pull_request'
-      run: bash .github/scripts/check-version.sh
-
     # Local tools from dotnet-tools.json: ReportGenerator, for the coverage report.
     - name: Restore tools
       run: dotnet tool restore

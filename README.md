@@ -23,8 +23,8 @@
 - 🗂️ **Endpoint groups**: route prefix, OpenAPI tags, authorization and filters, declared once and nested
 - 🔌 **Request binding without attributes on the endpoint**: the JSON body, the route and query string, or a form, inferred from the HTTP method and the request type
 - 📜 **OpenAPI from the types**: success responses, problems and validation errors are documented for you
-- 🧯 **Problem details by default**, or your own response format: one factory decides how every success and failure is written
-- ✅ **[Arcanic.Result](https://github.com/arcanic-kit/Result)**: return `Result<T>`, and failures become problem responses with the right status code
+- 🧯 **One response envelope by default**: every success and failure is an `ApiResponse<TData>`, or the format you choose (problem details, or your own): one factory decides how every response is written
+- ✅ **[Arcanic.Result](https://github.com/arcanic-kit/Result)**: return `Result<T>`, and failures become failure responses with the right status code
 - 🛡️ **[Arcanic.FluentValidation](https://github.com/arcanic-kit/FluentValidation)**: requests that have a validator are validated before the endpoint runs
 - 🔭 **OpenTelemetry**: a span and a duration metric for every endpoint call, with one call
 - 🪶 **Light**: built on Minimal APIs, with no dependency beyond the ASP.NET Core shared framework
@@ -157,12 +157,55 @@ What an endpoint returns decides what the client gets:
 
 | `TResponse` | HTTP response |
 |-------------|---------------|
-| Any value | `200 OK` with the value |
-| `Result<T>` (with `Arcanic.Endpoints.Result`) | `200 OK` with the value, or a problem |
-| `Result` (with `Arcanic.Endpoints.Result`) | `204 No Content`, or a problem |
+| Any value | `200 OK` with the value in an envelope |
+| `Result<T>` (with `Arcanic.Endpoints.Result`) | `200 OK` with the value in an envelope, or a failure |
+| `Result` (with `Arcanic.Endpoints.Result`) | `200 OK` with an envelope without data, or a failure |
 | `IResult`, `Results<Ok<T>, NotFound>`… | written as is; typed results document themselves in OpenAPI |
 
-Problems are [RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457). Call `builder.Services.AddProblemDetails()` to have them go through `IProblemDetailsService` (trace id, customizations).
+Every response the library writes is an `ApiResponse<TData>` (`Arcanic.Endpoints.Responses`), so a client reads successes and failures the same way. A success always has a body, even without data:
+
+```json
+{
+  "isSuccess": true,
+  "message": "Request processed successfully.",
+  "data": { "id": "6f1c…", "name": "Webcam" },
+  "errors": null,
+  "timestamp": "2026-12-03T14:30:00Z"
+}
+```
+
+A failure has its status code, its title as the message (for a failed `Result`, the error type) and the message of each error:
+
+```json
+{
+  "isSuccess": false,
+  "message": "NotFound",
+  "data": null,
+  "errors": [ "Product 7 was not found." ],
+  "timestamp": "2026-12-03T14:30:00Z"
+}
+```
+
+The timestamp comes from the `TimeProvider` registered in the application, or the system clock. The OpenAPI document describes every response as its `ApiResponse<TData>`.
+
+### Your own response format
+
+`IEndpointResponseFactory` writes every success and failure, and describes them for OpenAPI. Derive from `DefaultEndpointResponseFactory` to change part of the envelope, for example the success message:
+
+```csharp
+public sealed class DoneResponseFactory : DefaultEndpointResponseFactory
+{
+    protected override string SuccessMessage => "Done.";
+}
+
+builder.Services.AddArcanicEndpoints().UseResponseFactory<DoneResponseFactory>();
+```
+
+For [RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457) without an envelope (the value as is, `204 No Content` for a `Result` without data), use `ProblemDetailsEndpointResponseFactory`. Call `builder.Services.AddProblemDetails()` too, to have problems go through `IProblemDetailsService` (trace id, customizations):
+
+```csharp
+builder.Services.AddArcanicEndpoints().UseResponseFactory<ProblemDetailsEndpointResponseFactory>();
+```
 
 ```json
 {
@@ -175,29 +218,7 @@ Problems are [RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457).
 }
 ```
 
-### Your own response format
-
-`IEndpointResponseFactory` writes every success and failure, and describes them for OpenAPI. Replace it to keep an existing contract, such as an envelope around every response:
-
-```csharp
-public sealed class ApiResponseFactory : DefaultEndpointResponseFactory
-{
-    public override IResult Ok<TValue>(TValue value, HttpContext httpContext) =>
-        TypedResults.Ok(ApiResponse<TValue>.SuccessResponse(value));
-
-    public override IResult Problem(EndpointProblem problem, HttpContext httpContext) =>
-        TypedResults.Json(
-            ApiResponse<object?>.FailureResponse(problem.Title, problem.Errors.Select(e => e.Message).ToList()),
-            statusCode: problem.StatusCode);
-
-    public override EndpointResponseDescription DescribeOk(Type valueType) =>
-        new(StatusCodes.Status200OK, typeof(ApiResponse<>).MakeGenericType(valueType), "application/json");
-}
-
-builder.Services.AddArcanicEndpoints().UseResponseFactory<ApiResponseFactory>();
-```
-
-Override `NoContent`, `DescribeProblem` and `DescribeValidationProblem` as well to change those responses.
+Implement `IEndpointResponseFactory` yourself for any other format: `Ok`, `NoContent` and `Problem` write the responses, and the `Describe…` methods document them.
 
 ## ✅ Result
 
@@ -246,16 +267,19 @@ builder.Services.AddArcanicEndpoints()
     .AddValidation();
 ```
 
-Every endpoint whose request type has an `IValidator<TRequest>` validates it before running. An invalid request gets a `400` validation problem, and the endpoint isn't called:
+Every endpoint whose request type has an `IValidator<TRequest>` validates it before running. An invalid request gets a `400` failure, and the endpoint isn't called:
 
 ```json
 {
-  "title": "Validation failed.",
-  "status": 400,
-  "detail": "One or more validation errors occurred.",
-  "errors": { "Name": [ "'Name' must not be empty." ] }
+  "isSuccess": false,
+  "message": "Validation failed.",
+  "data": null,
+  "errors": [ "'Name' must not be empty." ],
+  "timestamp": "2026-12-03T14:30:00Z"
 }
 ```
+
+With `ProblemDetailsEndpointResponseFactory`, it's a validation problem whose `errors` group the messages by property.
 
 Change the status, title or detail with `AddValidation(options => ...)`.
 
@@ -351,7 +375,8 @@ If your API already has one class per endpoint, with a `MapEndpoint(IEndpointRou
 | `ClaimsPrincipal user` parameter | `IEndpointContext.User` |
 | `.WithRequestValidation<TRequest>()` | Nothing: `AddValidation()` finds the validator |
 | `if (result.IsFailure) return TypedResults.Json(..., statusCode: ...)` | `return result;` |
-| `TypedResults.Ok(ApiResponse<T>.SuccessResponse(...))` | A custom `IEndpointResponseFactory`, once |
+| `TypedResults.Ok(ApiResponse<T>.SuccessResponse(...))` | Nothing: the default factory writes `ApiResponse<T>` |
+| Your own `ApiResponse<T>` class | `Arcanic.Endpoints.Responses.ApiResponse<TData>`, or your own `IEndpointResponseFactory` if its JSON differs |
 | `.Produces<ApiResponse<T>>()` | Nothing: the factory describes the response |
 | Reflection-based `AddEndpoints` / `MapEndpoints` | `AddArcanicEndpoints().AddEndpointsFromAssemblyContaining<Program>()` / `MapArcanicEndpoints()` |
 
@@ -384,7 +409,7 @@ public class CreateProductEndpoint : IEndpoint
 }
 ```
 
-After (with the `ApiResponseFactory` above, the HTTP contract doesn't change):
+After (the default `ApiResponse<TData>` writes the same JSON: `isSuccess`, `message`, `data`, `errors`, `timestamp`, with the error type as a failure's message):
 
 ```csharp
 public sealed class CreateProductEndpoint(IMediator mediator) : IEndpoint<CreateProductRequest, Result<CreateProductResponse>>

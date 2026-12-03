@@ -4,12 +4,13 @@ namespace Arcanic.Endpoints.Responses;
 
 /// <summary>
 /// Builds every HTTP response the library writes: successes, empty successes and problems. Replace it to change the
-/// response format of the whole API, for example to wrap every response in an envelope.
+/// response format of the whole API.
 /// </summary>
 /// <remarks>
-/// The default implementation, <c>DefaultEndpointResponseFactory</c>, writes the value as is with <c>200 OK</c>,
-/// <c>204 No Content</c> for empty successes, and RFC 9457 problem details for failures. Register another one with
-/// <c>UseResponseFactory&lt;TFactory&gt;()</c>. The <c>Describe…</c> methods keep the OpenAPI document in step with the
+/// The default implementation, <c>DefaultEndpointResponseFactory</c>, writes every response in an
+/// <see cref="ApiResponse{TData}"/> envelope, with <c>200 OK</c> for every success. <c>ProblemDetailsEndpointResponseFactory</c>
+/// writes the value as is, <c>204 No Content</c> for empty successes and RFC 9457 problem details for failures. Register
+/// another one with <c>UseResponseFactory&lt;TFactory&gt;()</c>. The <c>Describe…</c> methods keep the OpenAPI document in step with the
 /// responses: they are called once per endpoint at startup.
 /// </remarks>
 public interface IEndpointResponseFactory

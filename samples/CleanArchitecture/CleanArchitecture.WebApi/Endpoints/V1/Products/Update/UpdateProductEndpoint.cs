@@ -21,7 +21,7 @@ public sealed class UpdateProductRequestValidator : AbstractValidator<UpdateProd
     }
 }
 
-/// <summary>Returns no data: <c>204 No Content</c> on success.</summary>
+/// <summary>Returns no data: <c>200 OK</c> with an envelope without data on success.</summary>
 public sealed class UpdateProductEndpoint(IMediator mediator) : IEndpoint<UpdateProductRequest, Result>
 {
     public static void Configure(IEndpointDefinition endpoint) =>

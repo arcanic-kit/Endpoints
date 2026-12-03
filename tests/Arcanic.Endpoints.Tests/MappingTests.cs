@@ -1,4 +1,5 @@
 using System.Net;
+using Arcanic.Endpoints.Responses;
 using Arcanic.Endpoints.Tests.Data;
 using Arcanic.Endpoints.Tests.Data.Definitions;
 using Arcanic.Endpoints.Tests.Data.Invalid;
@@ -47,8 +48,8 @@ public sealed class MappingTests
         Assert.Contains("Extra", endpoint.Metadata.GetOrderedMetadata<ITagsMetadata>().SelectMany(static tags => tags.Tags));
 
         var produces = endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>();
-        Assert.Contains(produces, static metadata => metadata.StatusCode == 200 && metadata.Type == typeof(string));
-        Assert.Contains(produces, static metadata => metadata.StatusCode == 404 && metadata.ContentTypes.Contains("application/problem+json"));
+        Assert.Contains(produces, static metadata => metadata.StatusCode == 200 && metadata.Type == typeof(ApiResponse<string>));
+        Assert.Contains(produces, static metadata => metadata.StatusCode == 404 && metadata.Type == typeof(ApiResponse<object>));
         Assert.Contains(produces, static metadata => metadata.StatusCode == 409);
     }
 
@@ -157,7 +158,7 @@ public sealed class MappingTests
         });
 
         // Act
-        var body = await host.Client.GetFromJsonAsync<string>("/optional", TestContext.Current.CancellationToken);
+        var body = await host.Client.GetDataAsync<string>("/optional", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("optional", body);

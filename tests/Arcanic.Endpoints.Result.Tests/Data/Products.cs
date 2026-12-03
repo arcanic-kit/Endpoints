@@ -31,7 +31,7 @@ public sealed class GetProductEndpoint : IEndpoint<ProductRequest, Result<Produc
     };
 }
 
-/// <summary>Returns an untyped result: no content on success.</summary>
+/// <summary>Returns an untyped result: no data on success.</summary>
 public sealed class DeleteProductEndpoint : IEndpoint<ProductRequest, Arcanic.Result.Result>
 {
     public static void Configure(IEndpointDefinition endpoint) => endpoint.Delete("products/{id:int}");

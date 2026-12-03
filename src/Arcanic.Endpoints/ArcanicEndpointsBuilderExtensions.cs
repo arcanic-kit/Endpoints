@@ -93,7 +93,8 @@ public static class ArcanicEndpointsBuilderExtensions
     /// Replaces the response factory, to change the format of every response the library writes.
     /// </summary>
     /// <typeparam name="TFactory">The response factory, registered as a singleton. Derive from
-    /// <see cref="DefaultEndpointResponseFactory"/> to change only part of the format.</typeparam>
+    /// <see cref="DefaultEndpointResponseFactory"/> to change only part of the <see cref="ApiResponse{TData}"/> envelope, or
+    /// use <see cref="ProblemDetailsEndpointResponseFactory"/> for problem details without an envelope.</typeparam>
     /// <param name="builder">The builder.</param>
     /// <returns>The builder.</returns>
     public static IArcanicEndpointsBuilder UseResponseFactory<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TFactory>(this IArcanicEndpointsBuilder builder)

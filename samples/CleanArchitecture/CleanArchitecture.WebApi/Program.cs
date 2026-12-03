@@ -11,9 +11,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
-// Problem responses go through IProblemDetailsService, which adds the trace id to every problem.
-builder.Services.AddProblemDetails();
-
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
 

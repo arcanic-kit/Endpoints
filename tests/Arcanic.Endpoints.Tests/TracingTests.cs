@@ -51,7 +51,7 @@ public sealed class TracingTests
         var response = await host.Client.PostAsJsonAsync("/traced", new TracedRequest("value"), TestContext.Current.CancellationToken);
 
         // Assert
-        var body = await response.Content.ReadFromJsonAsync<TracedResponse>(TestContext.Current.CancellationToken);
+        var body = await response.ReadDataAsync<TracedResponse>();
         Assert.Equal("Handle TracedEndpoint", body?.CurrentSpan);
     }
 
@@ -189,7 +189,7 @@ public sealed class TracingTests
         var response = await host.Client.PostAsJsonAsync("/traced", new TracedRequest("value"), TestContext.Current.CancellationToken);
 
         // Assert
-        var body = await response.Content.ReadFromJsonAsync<TracedResponse>(TestContext.Current.CancellationToken);
+        var body = await response.ReadDataAsync<TracedResponse>();
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotEqual("Handle TracedEndpoint", body?.CurrentSpan);
     }
