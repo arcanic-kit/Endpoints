@@ -8,6 +8,9 @@
     <RootNamespace>Arcanic.Endpoints</RootNamespace>
     <!-- Uses internals of Arcanic.Endpoints (its telemetry), so the package depends on exactly the same version (src/Directory.Build.targets). -->
     <ExactProjectReferenceVersions>true</ExactProjectReferenceVersions>
+    <!-- Not released yet, so there is no published version to validate against (src/Directory.Build.props sets the
+         baseline for the other packages). Remove this line once the package has shipped. -->
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <!-- Only the OpenTelemetry API and its DI hooks: the application chooses the SDK setup and exporters. -->
