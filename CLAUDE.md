@@ -52,7 +52,9 @@ All packages reference ASP.NET Core through `FrameworkReference Microsoft.AspNet
 - **`ArcanicEndpointsDiagnostics`** (public): the source, meter and metric names. **`EndpointTelemetry`** (internal, visible to the FluentValidation and OpenTelemetry add-ons): the static `ActivitySource`/`Meter` named `Arcanic.Endpoints`, the `arcanic.endpoints.handle.duration` histogram, exception recording
 - `EndpointMapper.InvokeAsync` checks `EndpointTelemetry.IsEnabled` and only then goes through a separate `InvokeTracedAsync`, so the untraced path allocates no closure. The `Handle {Endpoint}` span covers resolving the endpoint, `HandleAsync` and the response conversion
 - The validation filter wraps only `ValidateAsync` in a `Validate {Request}` span (`Validation/ValidationTelemetry`), so it ends before the endpoint runs and the two spans are siblings
-- Telemetry tests call endpoints no other test uses (`Data/Traced.cs`): the source is process-wide and test classes run in parallel. `TelemetryCollector` (`tests/Shared`) listens with `ActivityListener`/`MeterListener`; `tests/Arcanic.Endpoints.OpenTelemetry.Tests` runs `AddTelemetry()` against the real SDK
+- Not errors: an `OperationCanceledException` once `RequestAborted` has fired (`EndpointTelemetry.IsRequestAborted`). With `RecordExceptionMessages` off, the exception event's `exception.stacktrace` is `DescribeWithoutMessages`: `ToString()` with inner exceptions, minus every message
+- The add-ons that use these internals set `ExactProjectReferenceVersions` (`src/Directory.Build.targets`), so their packages depend on exactly the same `Arcanic.Endpoints` version. A new add-on that needs core internals sets it too
+- Telemetry test classes carry `[Collection(TelemetryCollection.Name)]` (`tests/Shared`), a collection that runs on its own: the source is process-wide, so a listener would otherwise see, and switch on tracing for, tests running in parallel. They also call endpoints no other test uses (`Data/Traced.cs`). `TelemetryCollector` (`tests/Shared`) listens with `ActivityListener`/`MeterListener`; `tests/Arcanic.Endpoints.OpenTelemetry.Tests` runs `AddTelemetry()` against the real SDK
 
 ## Engine (`src/Arcanic.Endpoints/Internal/`)
 
@@ -78,6 +80,7 @@ The major version follows the .NET major version (11.x for .NET 10/11), not SemV
 
 - **`Directory.Build.props`** (root): nullable, implicit usings, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `IsPackable=false` by default, `ContinuousIntegrationBuild` on GitHub Actions
 - **`src/Directory.Build.props`**: target frameworks `net10.0;net11.0`, the ASP.NET Core framework reference, `IsPackable=true`, NuGet metadata, version, package validation
+- **`src/Directory.Build.targets`**: with `ExactProjectReferenceVersions=true`, a package depends on the exact version of its project references (`[11.0.0]`)
 - **`tests/Directory.Build.props`**: target frameworks, `OutputType Exe` (xunit.v3), the test host, xunit and coverlet packages, and the shared helpers in `tests/Shared`
 - **`samples/Directory.Build.props`**: `net11.0` only. Keep samples single-targeted: Aspire cannot start a multi-targeted project. The AppHost uses `Microsoft.NET.Sdk` with `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet`, and adds the API by path with `AddDotnetProject` (no `Projects.*` class)
 - **`Directory.Packages.props`**: central package management. `Microsoft.AspNetCore.TestHost` tracks each target framework's release line

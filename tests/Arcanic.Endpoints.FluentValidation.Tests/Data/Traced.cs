@@ -3,8 +3,8 @@ using Arcanic.FluentValidation;
 
 namespace Arcanic.Endpoints.FluentValidation.Tests.Data.Traced;
 
-// Requests and endpoints used only by ValidationTracingTests: the library's activity source is process-wide, so tests
-// running in parallel must not call them, or their spans would mix.
+// Requests and endpoints used only by ValidationTracingTests: the library's activity source is process-wide, and spans
+// are looked up by name, so other tests must not call them.
 
 public sealed record TracedSignupRequest(string Email);
 

@@ -292,15 +292,15 @@ POST v1/products
 | `Handle {Endpoint}`: creating the endpoint, `HandleAsync` and converting its response | `arcanic.endpoints.endpoint.type` |
 | `Validate {Request}` (with `Arcanic.Endpoints.FluentValidation`) | `arcanic.endpoints.request.type`, `arcanic.endpoints.validator.type`, `arcanic.endpoints.validation.valid`, `arcanic.endpoints.validation.error_count` |
 
-The validation span ends before the endpoint runs, so the two are siblings, and an invalid request has no `Handle` span. An invalid request isn't an error: the validation span tells it with `arcanic.endpoints.validation.valid`, and ASP.NET Core's request span with its `400`. When something throws, the span gets an `Error` status, an `error.type` attribute and the exception (type, message and stack trace) as a span event.
+The validation span ends before the endpoint runs, so the two are siblings, and an invalid request has no `Handle` span. An invalid request isn't an error: the validation span tells it with `arcanic.endpoints.validation.valid`, and ASP.NET Core's request span with its `400`. When something throws, the span gets an `Error` status, an `error.type` attribute and the exception (type, message and stack trace) as a span event. If the client aborts the request, the resulting cancellation isn't counted as an error, on the span or in the metric.
 
 📊 The metric `arcanic.endpoints.handle.duration` (histogram, seconds) records every endpoint call, with `arcanic.endpoints.endpoint.type` and, on failure, `error.type`. It leaves out binding, filters and writing the response, which ASP.NET Core's `http.server.request.duration` includes.
 
 > 💡 `AddTelemetry(o => o.EnableMetrics = false)` keeps tracing only (or `EnableTracing = false` for metrics only). Not using `Arcanic.Endpoints.OpenTelemetry`? Subscribe directly with `AddSource("Arcanic.Endpoints")` and `AddMeter("Arcanic.Endpoints")`.
 >
-> 🔒 Exception messages often contain user input. `AddTelemetry(o => o.RecordExceptionMessages = false)` keeps them out of your telemetry backend; failed spans still get the status, `error.type`, the exception type and the stack trace.
+> 🔒 Exception messages often contain user input. `AddTelemetry(o => o.RecordExceptionMessages = false)` keeps them out of your telemetry backend; failed spans still get the status, `error.type`, and the types and stack traces of the exception and its inner exceptions.
 >
-> ⚡ With no listener attached, an endpoint call costs exactly what it did before: no span, no allocation.
+> ⚡ With no listener attached, an endpoint call creates no span and allocates nothing extra.
 
 ## ⚙️ Endpoint options
 

@@ -9,9 +9,9 @@ namespace Arcanic.Endpoints.TestSupport;
 /// Collects the spans and endpoint-duration measurements Arcanic Endpoints emits while it is alive.
 /// </summary>
 /// <remarks>
-/// The library's activity source and meter are static and xUnit runs test classes in parallel, so other tests'
-/// telemetry reaches these listeners too. Telemetry tests call endpoints that no other test uses, and look up their
-/// spans and measurements by name or endpoint type.
+/// The library's activity source and meter are static, so a listener sees every call of the process. Test classes that
+/// use this collector belong to <see cref="TelemetryCollection"/>, which runs on its own; they still call endpoints no
+/// other test uses, and look up their spans and measurements by name or endpoint type.
 /// </remarks>
 public sealed class TelemetryCollector : IDisposable
 {

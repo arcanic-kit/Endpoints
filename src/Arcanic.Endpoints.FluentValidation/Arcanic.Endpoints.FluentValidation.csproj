@@ -6,6 +6,8 @@
     <PackageTags>endpoints;repr;minimal-api;aspnetcore;validation;fluent-validation;dotnet</PackageTags>
     <!-- The public API lives in the Arcanic.Endpoints namespace, so a single using covers the library and its add-ons. -->
     <RootNamespace>Arcanic.Endpoints</RootNamespace>
+    <!-- Uses internals of Arcanic.Endpoints (its telemetry), so the package depends on exactly the same version (src/Directory.Build.targets). -->
+    <ExactProjectReferenceVersions>true</ExactProjectReferenceVersions>
   </PropertyGroup>
 
   <ItemGroup>

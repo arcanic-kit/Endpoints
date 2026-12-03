@@ -2,8 +2,8 @@ using System.Diagnostics;
 
 namespace Arcanic.Endpoints.Tests.Data.Traced;
 
-// Endpoints used only by TracingTests: the library's activity source is process-wide, so tests running in parallel
-// must not call them, or their spans would mix.
+// Endpoints used only by TracingTests: the library's activity source is process-wide, and spans are looked up by
+// name, so other tests must not call them.
 
 public sealed record TracedRequest(string Value);
 
@@ -50,4 +50,19 @@ public sealed class GenericTracedEndpoint<TValue> : IEndpoint<string>
     public static void Configure(IEndpointDefinition endpoint) => endpoint.Get("traced/generic");
 
     public Task<string> HandleAsync(CancellationToken cancellationToken) => Task.FromResult(typeof(TValue).Name);
+}
+
+/// <summary>Waits until its request is aborted; <see cref="Started"/> completes once it runs.</summary>
+public sealed class AbortedTracedEndpoint : IEndpoint<string>
+{
+    public static readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public static void Configure(IEndpointDefinition endpoint) => endpoint.Get("traced/aborted");
+
+    public async Task<string> HandleAsync(CancellationToken cancellationToken)
+    {
+        Started.TrySetResult();
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        return "unreachable";
+    }
 }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Arcanic.Endpoints.Tests;
 
+[Collection(TelemetryCollection.Name)]
 public sealed class TracingTests
 {
     private const string EndpointTypeTag = "arcanic.endpoints.endpoint.type";
@@ -18,7 +19,8 @@ public sealed class TracingTests
             .AddEndpoint<TracedWithoutRequestEndpoint>()
             .AddEndpoint<FailingTracedEndpoint>()
             .AddEndpoint<UnresolvableTracedEndpoint>()
-            .AddEndpoint<GenericTracedEndpoint<int>>());
+            .AddEndpoint<GenericTracedEndpoint<int>>()
+            .AddEndpoint<AbortedTracedEndpoint>());
 
     [Fact]
     public async Task Post_WithListener_TracesTheEndpointCall()
@@ -150,6 +152,33 @@ public sealed class TracingTests
         // Assert
         var measurement = Assert.Single(telemetry.MeasurementsOf(typeof(FailingTracedEndpoint)));
         Assert.Equal(typeof(InvalidOperationException).FullName, measurement.Tags[ErrorTypeTag]);
+    }
+
+    [Fact]
+    public async Task Get_ClientAbortsTheRequest_DoesNotRecordAnError()
+    {
+        // Arrange
+        using var telemetry = new TelemetryCollector();
+        await using var host = await StartAsync();
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        // Act
+        var call = host.Client.GetAsync("/traced/aborted", abort.Token);
+        await AbortedTracedEndpoint.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await abort.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+
+        // Assert
+        // The endpoint ends on the server after the client has given up.
+        Assert.True(SpinWait.SpinUntil(() => telemetry.HasSpan("Handle AbortedTracedEndpoint"), TimeSpan.FromSeconds(5)));
+
+        var span = telemetry.Span("Handle AbortedTracedEndpoint");
+        Assert.Equal(ActivityStatusCode.Unset, span.Status);
+        Assert.Null(span.GetTagItem(ErrorTypeTag));
+        Assert.DoesNotContain(span.Events, static e => e.Name == "exception");
+
+        var measurement = Assert.Single(telemetry.MeasurementsOf(typeof(AbortedTracedEndpoint)));
+        Assert.False(measurement.Tags.ContainsKey(ErrorTypeTag));
     }
 
     [Fact]

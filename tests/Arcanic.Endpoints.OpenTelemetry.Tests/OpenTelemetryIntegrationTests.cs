@@ -15,9 +15,10 @@ namespace Arcanic.Endpoints.OpenTelemetry.Tests;
 /// Exercises <c>AddTelemetry()</c> against the OpenTelemetry SDK.
 /// </summary>
 /// <remarks>
-/// The tests of a class run one at a time, and this is the only class of the process, so each test's providers see
-/// only its own requests. Metrics are exported only when a test flushes them.
+/// The tests of a class run one at a time, and <see cref="TelemetryCollection"/> runs on its own, so each test's
+/// providers see only its own requests. Metrics are exported only when a test flushes them.
 /// </remarks>
+[Collection(TelemetryCollection.Name)]
 public sealed class OpenTelemetryIntegrationTests : IDisposable
 {
     // Spans end on the server's threads, while the test reads them: hence a concurrent queue.
@@ -132,6 +133,25 @@ public sealed class OpenTelemetryIntegrationTests : IDisposable
         Assert.Contains(exception.Tags, static tag => tag.Key == "exception.type" && Equals(tag.Value, typeof(InvalidOperationException).FullName));
         Assert.DoesNotContain(exception.Tags, static tag => tag.Key == "exception.message");
         Assert.DoesNotContain(exception.Tags, static tag => (tag.Value as string ?? string.Empty).Contains(FailingEndpoint.Message, StringComparison.Ordinal));
+        Assert.DoesNotContain(exception.Tags, static tag => (tag.Value as string ?? string.Empty).Contains(FailingEndpoint.InnerMessage, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AddTelemetry_WithExceptionMessagesDisabled_KeepsInnerExceptionsInTheStackTrace()
+    {
+        // Arrange
+        await using var host = await StartAsync(static endpoints => endpoints.AddTelemetry(static options => options.RecordExceptionMessages = false));
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(() => host.Client.GetAsync("/failing", TestContext.Current.CancellationToken));
+
+        // Assert
+        var span = Assert.Single(_spans, static span => span.DisplayName == "Handle FailingEndpoint");
+        var exception = Assert.Single(span.Events, static e => e.Name == "exception");
+        var stackTrace = Assert.IsType<string>(Assert.Single(exception.Tags, static tag => tag.Key == "exception.stacktrace").Value);
+        Assert.StartsWith($"{typeof(InvalidOperationException).FullName} ---> {typeof(FormatException).FullName}", stackTrace, StringComparison.Ordinal);
+        Assert.Contains(nameof(FailingEndpoint.ParseInput), stackTrace, StringComparison.Ordinal);
+        Assert.Contains(nameof(FailingEndpoint.HandleAsync), stackTrace, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,9 +168,8 @@ public sealed class OpenTelemetryIntegrationTests : IDisposable
         Assert.Equal(FailingEndpoint.Message, span.StatusDescription);
     }
 
-    public void Dispose() =>
-        // AddTelemetry sets this process-wide; restore the default for the other tests.
-        new ServiceCollection().AddArcanicEndpoints().AddTelemetry();
+    // AddTelemetry sets this process-wide; restore the default for the other tests.
+    public void Dispose() => EndpointTelemetry.RecordExceptionMessages = true;
 
     private Task<EndpointTestHost> StartAsync(Action<IArcanicEndpointsBuilder> configureEndpoints, bool aspNetCore = false) =>
         EndpointTestHost.StartAsync(services =>

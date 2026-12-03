@@ -23,8 +23,9 @@ public class ArcanicEndpointsTelemetryOptions
     /// </summary>
     /// <remarks>
     /// Exception messages often contain user input. Set this to <see langword="false"/> to keep them out of your
-    /// telemetry backend: failed spans still get the <c>Error</c> status, <c>error.type</c> and the exception type and
-    /// stack trace. The setting applies to the whole process, like the library's activity source.
+    /// telemetry backend: failed spans still get the <c>Error</c> status, <c>error.type</c>, and the types and stack
+    /// traces of the exception and its inner exceptions. The setting applies to the whole process, like the library's
+    /// activity source.
     /// </remarks>
     public bool RecordExceptionMessages { get; set; } = true;
 }

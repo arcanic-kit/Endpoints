@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Text;
 using Microsoft.AspNetCore.Http;
 
 namespace Arcanic.Endpoints.Diagnostics;
@@ -8,8 +9,14 @@ namespace Arcanic.Endpoints.Diagnostics;
 /// The activity source and meter of Arcanic Endpoints, shared with its add-on packages.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Both are static, like the route handlers that use them. Callers check <see cref="IsEnabled"/> (or
 /// <see cref="IsTracingEnabled"/>) before doing any instrumentation work, so a request costs nothing extra when nobody listens.
+/// </para>
+/// <para>
+/// The add-ons that use these members depend on the exact version of <c>Arcanic.Endpoints</c> they were built with
+/// (<c>ExactProjectReferenceVersions</c>, <c>src/Directory.Build.targets</c>), so they can change in any release.
+/// </para>
 /// </remarks>
 internal static class EndpointTelemetry
 {
@@ -65,7 +72,9 @@ internal static class EndpointTelemetry
     /// is unchanged once it completes. Callers only reach this when <see cref="IsEnabled"/> is <see langword="true"/>,
     /// from a separate method, so the closure for <paramref name="handle"/> is never allocated on the untraced path.
     /// </remarks>
-    internal static async Task<IResult> TraceHandleAsync<TEndpoint>(Func<Task<IResult>> handle)
+    /// <param name="handle">The endpoint call.</param>
+    /// <param name="requestAborted">The request's <see cref="HttpContext.RequestAborted"/>, to tell a client that went away from a failure.</param>
+    internal static async Task<IResult> TraceHandleAsync<TEndpoint>(Func<Task<IResult>> handle, CancellationToken requestAborted)
     {
         var startTimestamp = Stopwatch.GetTimestamp();
         using var activity = StartHandle<TEndpoint>();
@@ -77,6 +86,12 @@ internal static class EndpointTelemetry
             RecordHandleDuration<TEndpoint>(startTimestamp, exception: null);
             return result;
         }
+        catch (Exception exception) when (IsRequestAborted(exception, requestAborted))
+        {
+            // The client went away: not a failure of the endpoint, so no error status and no error.type.
+            RecordHandleDuration<TEndpoint>(startTimestamp, exception: null);
+            throw;
+        }
         catch (Exception exception)
         {
             RecordException(activity, exception);
@@ -84,6 +99,13 @@ internal static class EndpointTelemetry
             throw;
         }
     }
+
+    /// <summary>
+    /// <see langword="true"/> when <paramref name="exception"/> is the cancellation of a request the client aborted,
+    /// which telemetry doesn't count as an error.
+    /// </summary>
+    internal static bool IsRequestAborted(Exception exception, CancellationToken requestAborted) =>
+        exception is OperationCanceledException && requestAborted.IsCancellationRequested;
 
     /// <summary>
     /// Marks <paramref name="activity"/> as failed with an <c>error.type</c> tag, and attaches the exception as a span
@@ -112,12 +134,49 @@ internal static class EndpointTelemetry
         }
         else
         {
-            // The standard exception event without exception.message. StackTrace, unlike ToString(), has no message.
+            // The standard exception event without exception.message.
             activity.AddEvent(new ActivityEvent("exception", tags: new ActivityTagsCollection
             {
                 { "exception.type", exception.GetType().FullName },
-                { "exception.stacktrace", exception.StackTrace },
+                { "exception.stacktrace", DescribeWithoutMessages(exception) },
             }));
+        }
+    }
+
+    /// <summary>
+    /// The exception as <see cref="Exception.ToString"/> writes it, inner exceptions and stack traces included, but
+    /// without any message.
+    /// </summary>
+    internal static string DescribeWithoutMessages(Exception exception)
+    {
+        var builder = new StringBuilder();
+        Append(builder, exception);
+        return builder.ToString();
+
+        static void Append(StringBuilder builder, Exception exception)
+        {
+            builder.Append(exception.GetType().FullName);
+
+            if (exception is AggregateException aggregate)
+            {
+                for (var i = 0; i < aggregate.InnerExceptions.Count; i++)
+                {
+                    builder.Append(" ---> (Inner Exception #").Append(i).Append(") ");
+                    Append(builder, aggregate.InnerExceptions[i]);
+                    builder.AppendLine().Append("   --- End of inner exception stack trace ---");
+                }
+            }
+            else if (exception.InnerException is { } inner)
+            {
+                builder.Append(" ---> ");
+                Append(builder, inner);
+                builder.AppendLine().Append("   --- End of inner exception stack trace ---");
+            }
+
+            if (exception.StackTrace is { } stackTrace)
+            {
+                builder.AppendLine().Append(stackTrace);
+            }
         }
     }
 

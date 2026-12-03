@@ -10,12 +10,14 @@
     <ProjectReference Include="..\Arcanic.Endpoints.Abstractions\Arcanic.Endpoints.Abstractions.csproj" />
   </ItemGroup>
 
-  <!-- Binding inference and the group tree are unit-tested directly. -->
+  <!-- Binding inference and the group tree are unit-tested directly; the OpenTelemetry tests reset the process-wide telemetry settings. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Arcanic.Endpoints.Tests" />
+    <InternalsVisibleTo Include="Arcanic.Endpoints.OpenTelemetry.Tests" />
   </ItemGroup>
 
-  <!-- The telemetry sources and settings (Diagnostics/EndpointTelemetry) stay internal to the Arcanic.Endpoints package family. -->
+  <!-- The telemetry sources and settings (Diagnostics/EndpointTelemetry) stay internal to the Arcanic.Endpoints package family.
+       Add-ons listed here set ExactProjectReferenceVersions (src/Directory.Build.targets): they must ship in lockstep with this package. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Arcanic.Endpoints.FluentValidation" />
     <InternalsVisibleTo Include="Arcanic.Endpoints.OpenTelemetry" />

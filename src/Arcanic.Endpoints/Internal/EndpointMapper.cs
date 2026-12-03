@@ -177,13 +177,17 @@ internal static class EndpointMapper
         Func<TResponse, HttpContext, IResult> convert)
         where TEndpoint : class, IEndpoint<TRequest, TResponse>
         where TRequest : notnull =>
-        EndpointTelemetry.TraceHandleAsync<TEndpoint>(() => InvokeCoreAsync<TEndpoint, TRequest, TResponse>(request, httpContext, convert));
+        EndpointTelemetry.TraceHandleAsync<TEndpoint>(
+            () => InvokeCoreAsync<TEndpoint, TRequest, TResponse>(request, httpContext, convert),
+            httpContext.RequestAborted);
 
     private static Task<IResult> InvokeTracedAsync<TEndpoint, TResponse>(
         HttpContext httpContext,
         Func<TResponse, HttpContext, IResult> convert)
         where TEndpoint : class, IEndpoint<TResponse> =>
-        EndpointTelemetry.TraceHandleAsync<TEndpoint>(() => InvokeCoreAsync<TEndpoint, TResponse>(httpContext, convert));
+        EndpointTelemetry.TraceHandleAsync<TEndpoint>(
+            () => InvokeCoreAsync<TEndpoint, TResponse>(httpContext, convert),
+            httpContext.RequestAborted);
 
     private static async Task<IResult> InvokeCoreAsync<TEndpoint, TRequest, TResponse>(
         TRequest request,

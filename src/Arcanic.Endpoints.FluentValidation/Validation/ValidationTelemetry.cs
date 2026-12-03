@@ -18,7 +18,8 @@ internal static class ValidationTelemetry
     /// <summary>
     /// Validates <paramref name="request"/> inside its own span, which ends before the endpoint runs: the validation
     /// and the endpoint's <c>Handle</c> span are siblings. An invalid request isn't an error of the span: it is tagged
-    /// with <c>arcanic.endpoints.validation.valid</c> and <c>arcanic.endpoints.validation.error_count</c>.
+    /// with <c>arcanic.endpoints.validation.valid</c> and <c>arcanic.endpoints.validation.error_count</c>. Nor is a
+    /// validation the client cancels by aborting the request.
     /// </summary>
     public static async Task<ValidationResult> ValidateAsync<TRequest>(IValidator<TRequest> validator, TRequest request, CancellationToken cancellationToken)
     {
@@ -42,7 +43,7 @@ internal static class ValidationTelemetry
 
             return result;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (!EndpointTelemetry.IsRequestAborted(exception, cancellationToken))
         {
             EndpointTelemetry.RecordException(activity, exception);
             throw;

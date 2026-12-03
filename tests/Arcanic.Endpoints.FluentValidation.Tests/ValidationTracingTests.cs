@@ -7,6 +7,7 @@ using Arcanic.FluentValidation;
 
 namespace Arcanic.Endpoints.FluentValidation.Tests;
 
+[Collection(TelemetryCollection.Name)]
 public sealed class ValidationTracingTests
 {
     private static Task<EndpointTestHost> StartAsync() =>
