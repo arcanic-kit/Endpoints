@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Arcanic.Endpoints.Health</PackageId>
+    <Description>Health endpoints for Arcanic.Endpoints: call AddHealthEndpoints() on the endpoints builder to answer /health and /alive ahead of the whole pipeline, for a hosting platform's readiness and liveness probes.</Description>
+    <PackageTags>endpoints;repr;minimal-api;aspnetcore;health-checks;liveness;readiness;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <!-- Health checks ship with ASP.NET Core: no package dependency beyond Arcanic.Endpoints. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Arcanic.Endpoints\Arcanic.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

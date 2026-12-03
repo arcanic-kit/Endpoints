@@ -13,6 +13,8 @@
     <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.Result\Arcanic.Endpoints.Result.csproj" />
     <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.FluentValidation\Arcanic.Endpoints.FluentValidation.csproj" />
     <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.OpenTelemetry\Arcanic.Endpoints.OpenTelemetry.csproj" />
+    <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.Security\Arcanic.Endpoints.Security.csproj" />
+    <ProjectReference Include="..\..\..\src\Arcanic.Endpoints.Health\Arcanic.Endpoints.Health.csproj" />
     <ProjectReference Include="..\CleanArchitecture.Application\CleanArchitecture.Application.csproj" />
     <ProjectReference Include="..\CleanArchitecture.Infrastructure\CleanArchitecture.Infrastructure.csproj" />
   </ItemGroup>

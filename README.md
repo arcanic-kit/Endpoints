@@ -27,6 +27,8 @@
 - ✅ **[Arcanic.Result](https://github.com/arcanic-kit/Result)**: return `Result<T>`, and failures become failure responses with the right status code
 - 🛡️ **[Arcanic.FluentValidation](https://github.com/arcanic-kit/FluentValidation)**: requests that have a validator are validated before the endpoint runs
 - 🔭 **OpenTelemetry**: a span and a duration metric for every endpoint call, with one call
+- 🚦 **Rate limiting**: request and write limits per caller, keyed on the signed-in user, with a `429` in your response format
+- ❤️ **Health endpoints**: `/health` and `/alive` for your hosting platform's probes, answered before host filtering and authentication
 - 🪶 **Light**: built on Minimal APIs, with no dependency beyond the ASP.NET Core shared framework
 
 ## 📦 Installation
@@ -36,6 +38,8 @@ dotnet add package Arcanic.Endpoints
 dotnet add package Arcanic.Endpoints.Result             # endpoints that return Result / Result<T>
 dotnet add package Arcanic.Endpoints.FluentValidation   # automatic request validation
 dotnet add package Arcanic.Endpoints.OpenTelemetry      # tracing and metrics
+dotnet add package Arcanic.Endpoints.Security           # rate limiting per caller
+dotnet add package Arcanic.Endpoints.Health             # /health and /alive endpoints
 ```
 
 > 🎯 Targets **.NET 10** and **.NET 11**. The core package depends only on the ASP.NET Core shared framework.
@@ -328,6 +332,71 @@ The validation span ends before the endpoint runs, so the two are siblings, and 
 >
 > ⚡ With no listener attached, an endpoint call creates no span and allocates nothing extra.
 
+## 🚦 Rate limiting
+
+Limit how many requests each caller can make, with ASP.NET Core's rate limiter (`Arcanic.Endpoints.Security`):
+
+```csharp
+using Arcanic.Endpoints.Security.RateLimiting;
+
+builder.Services.AddArcanicEndpoints()
+    .AddEndpointsFromAssemblyContaining<Program>()
+    .AddRateLimiting(); // 300 requests and 60 writes per minute and per caller
+
+app.UseAuthentication();
+app.UseRateLimiter(); // after authentication, so requests are grouped by user
+app.UseAuthorization();
+app.MapArcanicEndpoints();
+```
+
+Every request counts towards `RequestLimit`, and a write (`POST`, `PUT`, `PATCH`, `DELETE`) also towards `WriteLimit`, both per `Window`. A caller is the signed-in user (the `NameIdentifier` or `sub` claim), or the IP address for anonymous requests, so a spoofed `X-Forwarded-For` can't get a user around the limits. A request over a limit gets a `429` with a `Retry-After` header, written by the response factory:
+
+```json
+{
+  "isSuccess": false,
+  "message": "Too many requests. Please try again later.",
+  "data": null,
+  "errors": [],
+  "timestamp": "2026-12-03T14:30:00Z"
+}
+```
+
+```csharp
+.AddRateLimiting(options =>
+{
+    options.RequestLimit = 100;
+    options.WriteLimit = null;                              // no separate write limit
+    options.Window = TimeSpan.FromSeconds(30);
+    options.PartitionKey = context => context.Request.Headers["X-Api-Key"].ToString();
+    options.RejectionMessage = "Slow down.";
+})
+```
+
+An endpoint opts out with `.Configure(builder => builder.DisableRateLimiting())`. `AddRateLimiting` sets the rate limiter's global limiter and rejection response; named policies you add with `AddRateLimiter` still work for the endpoints that use them.
+
+## ❤️ Health endpoints
+
+Answer your hosting platform's readiness and liveness probes (`Arcanic.Endpoints.Health`):
+
+```csharp
+using Arcanic.Endpoints.Health;
+
+builder.Services.AddHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
+    .AddNpgSql(connectionString); // any check
+
+builder.Services.AddArcanicEndpoints()
+    .AddEndpointsFromAssemblyContaining<Program>()
+    .AddHealthEndpoints();
+```
+
+| Path | Runs | Answers |
+|------|------|---------|
+| `GET /health` | every check | `Healthy` (`200`) or `Unhealthy` (`503`) |
+| `GET /alive` | only the checks tagged `live`, so a database outage never gets the app restarted | `Healthy` (`200`) or `Unhealthy` (`503`) |
+
+There's nothing to add to the pipeline: the health endpoints answer before it. A probe usually comes with an internal IP address as its host, over plain HTTP and without a token, so host filtering (`AllowedHosts`), HTTPS redirection or an authorization fallback policy would otherwise refuse it. They're not rate limited, not in the OpenAPI document, and never show a check's detail. Change the paths and the tag with `AddHealthEndpoints(options => ...)` (`HealthPath`, `AlivePath`, `null` for no liveness endpoint, `LiveTag`).
+
 ## ⚙️ Endpoint options
 
 | In `Configure` | Does |
@@ -436,6 +505,8 @@ Endpoints can move one at a time: hand-written endpoints and `MapArcanicEndpoint
 | `Arcanic.Endpoints.Result` | ✅ `Result` and `Result<T>` responses |
 | `Arcanic.Endpoints.FluentValidation` | 🛡️ Automatic request validation |
 | `Arcanic.Endpoints.OpenTelemetry` | 🔭 Tracing and metrics: `AddTelemetry()` |
+| `Arcanic.Endpoints.Security` | 🚦 Rate limiting per caller: `AddRateLimiting()` |
+| `Arcanic.Endpoints.Health` | ❤️ `/health` and `/alive` ahead of the pipeline: `AddHealthEndpoints()` |
 
 ## 📂 Sample
 

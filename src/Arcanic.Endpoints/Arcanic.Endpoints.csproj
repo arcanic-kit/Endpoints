@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <PackageId>Arcanic.Endpoints</PackageId>
-    <Description>The Request, Endpoint, Response (REPR) pattern for ASP.NET Core Minimal APIs: one class per endpoint with constructor injection, endpoint groups, request binding, assembly scanning and a pluggable response format (problem details by default).</Description>
+    <Description>The Request, Endpoint, Response (REPR) pattern for ASP.NET Core Minimal APIs: one class per endpoint with constructor injection, endpoint groups, request binding, assembly scanning and a pluggable response format (an ApiResponse envelope by default).</Description>
     <PackageTags>endpoints;repr;minimal-api;aspnetcore;vertical-slice;clean-architecture;dotnet</PackageTags>
   </PropertyGroup>
 
