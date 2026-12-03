@@ -8,11 +8,13 @@ This directory contains GitHub Actions workflows for the Arcanic.Endpoints proje
 
 **Triggers:**
 - Pull requests to the `main` branch
+- Pushes to `main`, so what was merged is checked too, and its coverage report is kept
 
 **What it does:**
-- Checks the version settings against the latest release tag (`.github/scripts/check-version.sh`): once a version is released, `src/Directory.Build.props` must set `PackageValidationBaselineVersion` to it and move `VersionPrefix` past it. Nothing is checked before the first release
+- On pull requests, checks the version settings against the latest release tag (`.github/scripts/check-version.sh`): once a version is released, `src/Directory.Build.props` must set `PackageValidationBaselineVersion` to it and move `VersionPrefix` past it. Nothing is checked before the first release. Pushes to `main` skip it: right after a release, `main` is still at the released version until the pull request that moves past it
 - Builds the solution and runs the tests against .NET 10 and 11 (the core package and the add-ons, end to end on an in-memory test server). The build enforces the code style of `.editorconfig` and, in the libraries, the trimming and AOT analyzers
-- Runs all tests with code coverage collection
+- Runs all tests with code coverage collection, then merges the reports of every test project and target framework with ReportGenerator (a local tool, in `dotnet-tools.json`) into the job summary (`.github/scripts/coverage-report.sh`). The job fails when line coverage drops below 90% or branch coverage below 80%; raise these minimums, with `COVERAGE_MIN_LINE` and `COVERAGE_MIN_BRANCH`, as coverage grows
+- Smoke tests the sample (`.github/scripts/smoke-test-sample.sh`): starts the Clean Architecture Web API from the Release build and checks the status codes of real HTTP calls (OpenAPI document, search, create, validation failure, conflict, not found)
 - Validates package creation
 - Uses the `Arcanic.Endpoints.slnx` solution file
 
