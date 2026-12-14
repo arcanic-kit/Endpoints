@@ -16,8 +16,8 @@
 
   <!-- Arcanic kit: the add-on packages build on these -->
   <ItemGroup>
-    <PackageVersion Include="Arcanic.FluentValidation" Version="11.0.0" />
-    <PackageVersion Include="Arcanic.Result" Version="11.0.0" />
+    <PackageVersion Include="Arcanic.FluentValidation" Version="11.0.1" />
+    <PackageVersion Include="Arcanic.Result" Version="11.0.1" />
   </ItemGroup>
 
   <!-- OpenTelemetry: the library only needs the API; the SDK, instrumentation and exporters are for the sample and tests -->
