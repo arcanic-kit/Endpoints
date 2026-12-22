@@ -8,10 +8,10 @@
   <!-- The libraries take ASP.NET Core from the shared framework (FrameworkReference), so they need no Microsoft package.
        The test host tracks the release line of each target framework. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
   </ItemGroup>
 
   <!-- Arcanic kit: the add-on packages build on these -->
@@ -26,7 +26,7 @@
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
   </ItemGroup>
 
   <!-- Sample -->
@@ -35,13 +35,16 @@
     <PackageVersion Include="Arcanic.Mediator.OpenTelemetry" Version="11.1.1" />
     <PackageVersion Include="Arcanic.Mediator.Query" Version="11.1.1" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
   </ItemGroup>
 
   <!-- Aspire: the sample's app host, which runs the Web API with the Aspire dashboard -->
   <ItemGroup>
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <!-- Aspire.Hosting brings YamlDotNet 18.1.0, which has a high severity vulnerability (GHSA-r5w3-c3gf-w53h). The app
+         host references the patched version directly; remove both once Aspire references 18.1.2 or later. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!-- Tests -->
